@@ -48,7 +48,7 @@ CLASS_ALIASES = {
     "geo": "Geometry", "trig": "Trigonometry", "pre-calc": "Trigonometry", "precalc": "Trigonometry",
     "business": "Business Math", "consumer math": "Business Math", "bus math": "Business Math", "personal finance": "Business Math",
 }
-KIND_TOPIC = {"Test": "Tests & reviews", "Review": "Tests & reviews", "Project": "Projects"}
+KIND_TOPIC = {"Test": None, "Review": None, "Project": "Projects"}  # None: the unit name from the title (test + review share a group)
 STOP = set("the and for with that this are you your from each then what when which will into have has not but all any can its "
            "use show work name date period score pts points total page part answer answers".split())
 SNAP, ASK = 0.82, 0.62   # similarity >= SNAP: reuse silently; ASK..SNAP: ask (or reuse with --yes)
@@ -94,7 +94,7 @@ def sim(a, b):
         return 1.0
     ta, tb = set(a.split()), set(b.split())
     if ta <= tb or tb <= ta:
-        return 0.85 if min(len(ta), len(tb)) >= 1 and len(ta & tb) else 0.0
+        return 0.75 if len(ta & tb) else 0.0   # one name inside the other: ask, don't snap silently
     jac = len(ta & tb) / len(ta | tb)
     return 0.5 * difflib.SequenceMatcher(None, a, b).ratio() + 0.5 * jac
 
@@ -136,6 +136,14 @@ def resolve(kind_label, typed, options, yes, allow_new, keep_new=False):
         sys.exit(f"No existing {kind_label} matches '{typed}'. Add --new-{kind_label} to create it.")
     typed = typed[:1].upper() + typed[1:]
     return typed, f"NEW {kind_label} (closest was '{best}' at {score:.2f})"
+
+def unit_of(title):
+    """'Test Review: Polynomials (Form C)' -> 'Polynomials'; 'Unit 1 Test: X' -> 'Unit 1: X'."""
+    t = re.sub(r"^(unit test|test review|review)\s*[:\-]\s*", "", title, flags=re.I)
+    t = re.sub(r"^unit (\d+) test\s*[:\-]\s*", r"Unit \1: ", t, flags=re.I)
+    t = re.sub(r"\s*\(form [a-z]\)$", "", t, flags=re.I)
+    t = re.sub(r"\s+(unit test|test review|test|review)$", "", t, flags=re.I)
+    return t.strip() or title
 
 def words_of(text):
     out, seen = [], set()
@@ -272,7 +280,8 @@ def main():
                 _, oc, ot = max(other)
                 print(f"  Heads up: {oc} already has a topic '{ot}'. Use --class \"{oc}\" if it belongs there.")
     elif kind in KIND_TOPIC:
-        topic, why = resolve("topic", KIND_TOPIC[kind], existing_topics, False, True, True)
+        default = KIND_TOPIC[kind] or unit_of(title)
+        topic, why = resolve("topic", default, existing_topics, a.yes, True, a.keep_new)
     else:
         cand = [(s, t) for (c, t), s in topic_rank if c == cls]
         if cand and cand[0][0] >= 0.25:

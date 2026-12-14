@@ -98,6 +98,7 @@
     .ws-pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
     .ws-go { font-weight: 700; color: var(--brand); font-size: 14px; }
     .ws-kind { font-weight: 700; }
+    .unit-tag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bad-soft); color: var(--bad); white-space: nowrap; }
     .ws-kind.k-test { background: var(--bad-soft); color: var(--bad); }
     .ws-kind.k-review { background: var(--good-soft); color: var(--good); }
     .ws-kind.k-project { background: var(--warn-soft); color: var(--warn); }
@@ -226,17 +227,20 @@
         grid.innerHTML = classes.map(cls => {
           const rows = out.filter(r => r.w.subject === cls);
           if (!rows.length) return "";
-          const pin = t => ({ "Projects": 1, "Tests & reviews": 2 })[t] || 0; // assessments after the practice topics
-          const topics = [...new Set(rows.map(r => r.w.topic))].sort((a, b) => pin(a) - pin(b) || a.localeCompare(b));
+          // Order: practice topics, then one group per unit test (test + its review), then projects
+          const isUnit = t => rows.filter(r => r.w.topic === t).every(r => r.w.kind === "Test" || r.w.kind === "Review");
+          const pin = t => t === "Projects" ? 2 : isUnit(t) ? 1 : 0;
+          const topics = [...new Set(rows.map(r => r.w.topic))].sort((a, b) => pin(a) - pin(b) || a.localeCompare(b, undefined, { numeric: true })); // Unit 2 before Unit 10
           const ck = "c:" + cls;
           const cOpen = searching || current === cls || openKeys.has(ck);
           return `<details class="cls" style="--c:${colors[cls] || "var(--brand)"}" data-key="${esc(ck)}"${cOpen ? " open" : ""}>
             <summary class="cls-h"><span class="chev" aria-hidden="true"></span><span class="dot"></span>${esc(cls)}<span class="cnt"><span class="tp">${topics.length} ${topics.length === 1 ? "topic" : "topics"} · </span>${rows.length} ${rows.length === 1 ? "worksheet" : "worksheets"}</span></summary>
             <div class="cls-body">
             ${topics.map(t => {
-              const tr = rows.filter(r => r.w.topic === t);
+              const kindOrder = { Test: 0, Review: 1 };
+              const tr = rows.filter(r => r.w.topic === t).sort((x, y) => searching ? 0 : (kindOrder[x.w.kind] ?? 0) - (kindOrder[y.w.kind] ?? 0));
               const tk = "t:" + cls + "|" + t;
-              return `<details class="topic" data-key="${esc(tk)}"${searching || openKeys.has(tk) ? " open" : ""}><summary class="topic-h"><span class="chev" aria-hidden="true"></span>${esc(t)}<span class="cnt">${tr.length}</span></summary><div class="ws-grid">${tr.map(card).join("")}</div></details>`;
+              return `<details class="topic" data-key="${esc(tk)}"${searching || openKeys.has(tk) ? " open" : ""}><summary class="topic-h"><span class="chev" aria-hidden="true"></span>${esc(t)}${pin(t) === 1 ? `<span class="unit-tag">${tr.some(r => r.w.kind === "Review") ? "Test + review" : "Test"}</span>` : ""}<span class="cnt">${tr.length}</span></summary><div class="ws-grid">${tr.map(card).join("")}</div></details>`;
             }).join("")}
             </div>
           </details>`;
