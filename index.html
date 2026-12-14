@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Math-Labs</title>
+  <meta name="claude:search" content="A small student math site with two pages: interactive applets (exponential growth and decay, a monthly budget builder) and a library of printable math worksheets grouped by class and topic, with search and a page-by-page preview. Clean card layout with a top toggle between Applets and Math Worksheets.">
+  <meta name="description" content="Interactive math applets for students. No login.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/base.css">
+  <style>
+    .home { padding-block: 28px 56px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+    .app-card { display: flex; flex-direction: column; text-decoration: none; color: inherit; overflow: hidden; transition: transform .18s ease, box-shadow .2s ease; }
+    .app-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+    .app-art { height: 128px; position: relative; display: grid; place-items: center; font-size: 60px; }
+    .app-art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 80% 20%, rgba(255,255,255,.35), transparent 50%); }
+    .app-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .app-tag { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    .app-card h2 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+    .app-card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .app-foot { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .go { font-weight: 700; color: var(--brand); }
+    .stat { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--good-soft); color: var(--good); }
+    .nav { display: flex; gap: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 3px; }
+    .nav a { padding: 7px 14px; border-radius: 9px; font-weight: 700; font-size: 14px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+    .nav a:hover { color: var(--text); }
+    .nav a[aria-current="page"] { background: var(--surface); color: var(--brand); box-shadow: var(--shadow); }
+    @media (max-width: 420px) { .logo-text { display: none; } }
+    .page-head { margin: 0 0 16px; font-size: 24px; letter-spacing: -.01em; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="logo" href="index.html"><span class="logo-mark">🧪</span><span class="logo-text">Math-Labs</span></a>
+      <nav class="nav" aria-label="Sections"><a aria-current="page" href="index.html">Applets</a><a href="worksheets/index.html">Math Worksheets</a></nav>
+    </div>
+  </header>
+  <main class="wrap home">
+    <h1 class="page-head">Applets</h1>
+    <div class="grid" id="grid"></div>
+  </main>
+  <script src="assets/apps.js"></script>
+  <script>
+    (function () {
+      const grid = document.getElementById("grid");
+      function stat(id) {
+        try {
+          const s = JSON.parse(localStorage.getItem("mathlabs:" + id) || "null");
+          if (!s) return "";
+          if (s.best) return `<span class="stat">Best ${s.best}</span>`;
+          if (s.done) return `<span class="stat">✓ Completed</span>`;
+        } catch (e) {}
+        return "";
+      }
+      function render() {
+        grid.innerHTML = window.MATH_LABS_APPS.map(a => `
+          <a class="card app-card" href="${a.path}">
+            <div class="app-art" style="background:linear-gradient(135deg, ${a.gradient[0]}, ${a.gradient[1]})"><span aria-hidden="true">${a.emoji}</span></div>
+            <div class="app-body">
+              <span class="app-tag">${a.tag}</span>
+              <h2>${a.title}</h2>
+              <p>${a.blurb}</p>
+              <div class="app-foot"><span class="go">Open →</span>${stat(a.id)}</div>
+            </div>
+          </a>`).join("");
+      }
+      window.renderHomeGrid = render;
+      render();
+    })();
+
+    // Old worksheet preview links (#ws=…) now live on the worksheets page.
+    if (/^#ws=/.test(location.hash)) location.replace("worksheets/index.html" + location.hash);
+  </script>
+</body>
+</html>

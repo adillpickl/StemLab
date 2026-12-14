@@ -1,0 +1,120 @@
+/* Pocket Lab shared design tokens + base styles */
+:root {
+  --bg: #f6f7fb;
+  --bg-2: #eef0f8;
+  --surface: #ffffff;
+  --surface-2: #f3f4fa;
+  --text: #151826;
+  --muted: #5d6378;
+  --border: #e3e6f0;
+  --brand: #5b5bf7;
+  --brand-2: #8b5cf6;
+  --brand-soft: #ecebff;
+  --good: #12a150;
+  --good-soft: #e3f7ec;
+  --warn: #d97706;
+  --warn-soft: #fff3df;
+  --bad: #e5484d;
+  --bad-soft: #fde8e8;
+  --money: #0ea5a4;
+  --math: #5b5bf7;
+  --science: #f97316;
+  --shadow: 0 1px 2px rgba(20, 24, 40, .05), 0 8px 24px rgba(20, 24, 40, .06);
+  --shadow-lg: 0 2px 4px rgba(20, 24, 40, .06), 0 18px 40px rgba(20, 24, 40, .12);
+  --radius: 18px;
+  --radius-sm: 12px;
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d0f17;
+    --bg-2: #141724;
+    --surface: #171a28;
+    --surface-2: #1f2333;
+    --text: #eef0f8;
+    --muted: #9aa0b8;
+    --border: #2a2f44;
+    --brand: #8183ff;
+    --brand-2: #a78bfa;
+    --brand-soft: #23244a;
+    --good: #3ccf7e;
+    --good-soft: #13301f;
+    --warn: #f5a524;
+    --warn-soft: #33260f;
+    --bad: #ff6b6f;
+    --bad-soft: #3a1618;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+    --shadow-lg: 0 2px 4px rgba(0, 0, 0, .3), 0 18px 40px rgba(0, 0, 0, .4);
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--brand); }
+button { font: inherit; color: inherit; }
+img, svg { display: block; max-width: 100%; }
+.wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+
+/* Top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text); text-decoration: none; letter-spacing: -.01em; }
+.logo-mark {
+  width: 32px; height: 32px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+  display: grid; place-items: center; color: #fff; font-size: 17px;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 40%, transparent);
+}
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 13px; font-weight: 600; color: var(--muted);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 22px; border-radius: 14px; border: 0;
+  font-weight: 700; font-size: 16px; cursor: pointer; text-decoration: none;
+  transition: transform .12s ease, box-shadow .2s ease, background .2s ease, opacity .2s;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.btn-primary:hover { box-shadow: 0 10px 26px color-mix(in srgb, var(--brand) 45%, transparent); }
+.btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover { background: var(--surface-2); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-sm { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 11px; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.muted { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 60%, transparent); outline-offset: 2px; border-radius: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
