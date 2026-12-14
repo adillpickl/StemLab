@@ -44,6 +44,22 @@
     .viewer-bar .t { flex: 1; min-width: 0; }
     .viewer-bar h2 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .viewer-bar .sub { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .edit-btn { flex: none; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; }
+    .edit-btn:hover { color: var(--brand); border-color: var(--brand); }
+    .edit-btn[hidden], .editor [hidden] { display: none; }
+    .editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 0; width: min(460px, calc(100vw - 24px)); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+    .editor::backdrop { background: rgba(10, 12, 20, .45); }
+    .editor form { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+    .editor h3 { margin: 0 0 2px; font-size: 18px; }
+    .editor label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+    .editor input[type=text], .editor input[type=password] { min-height: 42px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font: inherit; font-size: 15px; color: var(--text); background: var(--surface); }
+    .editor .chk { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; }
+    .editor .hint { font-size: 12.5px; font-weight: 600; min-height: 1em; color: var(--muted); margin: 0; }
+    .editor .hint.warn { color: var(--warn); }
+    .editor .hint.bad { color: var(--bad); }
+    .editor .hint.good { color: var(--good); }
+    .editor .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
     .viewer-pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 20px 12px 60px; }
     .viewer-pages figure { margin: 0; width: min(860px, 100%); }
     .viewer-pages img { width: 100%; height: auto; background: #fff; border-radius: 6px; box-shadow: var(--shadow-lg); }
@@ -109,11 +125,25 @@
     </section>
     <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
       <div class="viewer-bar">
-        <div class="t"><h2 id="viewer-title"></h2><div class="sub" id="viewer-sub"></div></div>
+        <div class="t"><div class="t-row"><h2 id="viewer-title"></h2><button class="edit-btn" id="viewer-edit" hidden aria-label="Edit title, class and topic" title="Edit title, class and topic">✎</button></div><div class="sub" id="viewer-sub"></div></div>
         <a class="btn btn-primary btn-sm" id="viewer-pdf" target="_blank" rel="noopener">⬇ <span class="long">Download / </span>Print PDF</a>
         <button class="x" id="viewer-close" aria-label="Close preview" autofocus>×</button>
       </div>
       <div class="viewer-pages" id="viewer-pages"></div>
+    </dialog>
+    <dialog class="editor" id="editor" aria-labelledby="editor-h">
+      <form id="editor-form" method="dialog">
+        <h3 id="editor-h">Edit worksheet</h3>
+        <label>Title<input type="text" id="ed-title" required maxlength="140"></label>
+        <label>Class<input type="text" id="ed-class" list="ed-classes" required maxlength="60" autocomplete="off"></label>
+        <label>Topic<input type="text" id="ed-topic" list="ed-topics" required maxlength="80" autocomplete="off"></label>
+        <label class="chk" id="ed-all-wrap"><input type="checkbox" id="ed-all"> <span id="ed-all-label">Rename this topic for every sheet in it</span></label>
+        <p class="hint" id="ed-match"></p>
+        <label>Teacher password<input type="password" id="ed-pass" required autocomplete="current-password"></label>
+        <p class="hint" id="ed-msg" aria-live="polite"></p>
+        <div class="row"><button type="button" class="btn btn-sm" id="ed-cancel">Cancel</button><button type="submit" class="btn btn-primary btn-sm" id="ed-save">Save</button></div>
+      </form>
+      <datalist id="ed-classes"></datalist><datalist id="ed-topics"></datalist>
     </dialog>
   </main>
   <script src="../assets/worksheets.js"></script>
@@ -136,7 +166,7 @@
         w.meta = norm([w.title, w.subject, w.topic, w.level, w.kind, w.notes].filter(Boolean).join(" "));
         w.body = norm(fullText[w.file] || "");
       });
-      const subjects = Object.keys(colors).filter(s => list.some(w => w.subject === s));
+      let subjects = Object.keys(colors).filter(s => list.some(w => w.subject === s));
       let current = "All";
       const openKeys = new Set(); // groups the visitor opened; everything starts collapsed
       grid.addEventListener("toggle", e => {
@@ -217,6 +247,8 @@
       let lastFocus = null;
       function openViewer(w) {
         lastFocus = document.activeElement;
+        current_w = w;
+        $("viewer-edit").hidden = !teacher;
         $("viewer-title").textContent = w.title;
         $("viewer-sub").textContent = `${w.subject} · ${w.topic} · ${w.pages} ${w.pages === 1 ? "page" : "pages"}`;
         $("viewer-pdf").href = dir(w) + encodeURIComponent(w.file);
@@ -245,6 +277,90 @@
       q.addEventListener("input", renderGrid);
       document.addEventListener("keydown", e => {
         if (e.key === "/" && !viewer.open && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+      });
+
+
+      // ---------- Teacher-only editing (open the page once with ?teacher=1; students never see the button) ----------
+      let current_w = null;
+      const params = new URLSearchParams(location.search);
+      if (params.get("teacher") === "1") sessionStorage.setItem("ml-teacher", "1");
+      if (params.get("teacher") === "0") sessionStorage.removeItem("ml-teacher");
+      const teacher = sessionStorage.getItem("ml-teacher") === "1";
+      const editor = $("editor"), edT = $("ed-title"), edC = $("ed-class"), edTp = $("ed-topic"), edAll = $("ed-all"), edMsg = $("ed-msg"), edMatch = $("ed-match");
+      const nk = s => norm(s).replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean)
+        .map(x => x.length > 3 && x.endsWith("s") && !x.endsWith("ss") ? x.slice(0, -1) : x).filter(x => !["and", "the", "of"].includes(x)).join(" ");
+      const allClasses = () => [...new Set([...Object.keys(colors), ...list.map(w => w.subject)])];
+      const topicsOf = c => [...new Set(list.filter(w => w.subject === c).map(w => w.topic))].sort();
+      const close = (name, opts) => {
+        const k = nk(name); if (!k) return null;
+        const exact = opts.find(o => nk(o) === k); if (exact) return { o: exact, exact: true };
+        const ks = new Set(k.split(" "));
+        let best = null, score = 0;
+        for (const o of opts) { const os = new Set(nk(o).split(" ")); const inter = [...ks].filter(x => os.has(x)).length; const sc = inter / new Set([...ks, ...os]).size; if (sc > score) { score = sc; best = o; } }
+        return score >= 0.5 ? { o: best, exact: false } : null;
+      };
+      function refreshMatch() {
+        const cls = close(edC.value, allClasses());
+        const c = cls ? cls.o : edC.value.trim();
+        $("ed-topics").innerHTML = topicsOf(c).map(t => `<option value="${esc(t)}">`).join("");
+        const tp = close(edTp.value, topicsOf(c));
+        const notes = [];
+        if (edC.value.trim() && !cls) notes.push(`“${edC.value.trim()}” will be a new class.`);
+        else if (cls && cls.o !== edC.value.trim()) notes.push(`Class will be saved as existing “${cls.o}”.`);
+        if (edTp.value.trim() && tp && tp.o !== edTp.value.trim()) notes.push(tp.exact ? `Topic will be saved as existing “${tp.o}”.` : `Close to existing topic “${tp.o}”. Pick it from the list if that's what you mean.`);
+        else if (edTp.value.trim() && !tp) notes.push(`“${edTp.value.trim()}” will be a new topic in ${c || "this class"}.`);
+        edMatch.textContent = notes.join(" ");
+        edMatch.className = "hint" + (notes.some(n => /new|Close/.test(n)) ? " warn" : "");
+      }
+      function openEditor() {
+        const w = current_w; if (!w) return;
+        edT.value = w.title; edC.value = w.subject; edTp.value = w.topic; edAll.checked = false;
+        const n = list.filter(x => x.subject === w.subject && x.topic === w.topic).length;
+        $("ed-all-wrap").hidden = n < 2;
+        $("ed-all-label").textContent = `Also move/rename the topic for the other ${n - 1} ${n - 1 === 1 ? "sheet" : "sheets"} in “${w.topic}”`;
+        $("ed-classes").innerHTML = allClasses().map(c => `<option value="${esc(c)}">`).join("");
+        $("ed-pass").value = sessionStorage.getItem("ml-teacher-pass") || "";
+        edMsg.textContent = ""; edMsg.className = "hint";
+        refreshMatch();
+        editor.showModal(); edT.focus();
+      }
+      [edC, edTp].forEach(el => el.addEventListener("input", refreshMatch));
+      $("viewer-edit").addEventListener("click", openEditor);
+      $("ed-cancel").addEventListener("click", () => editor.close());
+      $("editor-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const w = current_w;
+        const cls = close(edC.value, allClasses()), tp = close(edTp.value, topicsOf(cls ? cls.o : edC.value.trim()));
+        const payload = {
+          file: w.file, title: edT.value.trim(),
+          subject: cls && cls.exact ? cls.o : edC.value.trim(),
+          topic: tp && tp.exact ? tp.o : edTp.value.trim(),
+          renameWholeTopic: edAll.checked, password: $("ed-pass").value,
+        };
+        if (!cls && !confirm(`Create a new class “${payload.subject}”?`)) return;
+        payload.allowNewClass = !cls;
+        $("ed-save").disabled = true; edMsg.className = "hint"; edMsg.textContent = "Saving…";
+        try {
+          const r = await fetch("/.netlify/functions/edit-worksheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || `Save failed (${r.status})`);
+          sessionStorage.setItem("ml-teacher-pass", payload.password);
+          const old = { subject: w.subject, topic: w.topic };
+          w.title = d.entry.title;
+          const moved = payload.renameWholeTopic ? list.filter(x => x.subject === old.subject && x.topic === old.topic) : [w];
+          moved.forEach(x => { x.subject = d.entry.subject; x.topic = d.entry.topic; x.meta = norm([x.title, x.subject, x.topic, x.level, x.kind, x.notes].filter(Boolean).join(" ")); });
+          $("viewer-title").textContent = w.title;
+          $("viewer-sub").textContent = `${w.subject} · ${w.topic} · ${w.pages} ${w.pages === 1 ? "page" : "pages"}`;
+          if (!colors[w.subject]) colors[w.subject] = "#5B5BF7";
+          subjects = Object.keys(colors).filter(s => list.some(x => x.subject === s));
+          renderChips(); renderGrid();
+          edMsg.className = "hint good";
+          edMsg.textContent = d.unchanged ? "Nothing changed." : "Saved. Students will see it in about a minute, after the site redeploys.";
+          setTimeout(() => editor.open && editor.close(), 1600);
+        } catch (err) {
+          edMsg.className = "hint bad"; edMsg.textContent = err.message;
+          if (/password/i.test(err.message)) sessionStorage.removeItem("ml-teacher-pass");
+        } finally { $("ed-save").disabled = false; }
       });
 
       const startQ = new URLSearchParams(location.search).get("q");
