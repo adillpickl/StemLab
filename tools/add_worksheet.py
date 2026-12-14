@@ -13,7 +13,7 @@ What it does
      ("alg 2" -> "Algebra 2", "polynomial operation" -> "Polynomial operations"),
      so near-duplicate categories don't get created. A new topic is only made when
      nothing existing is close, and the tool says so.
-  3. Copies the PDF into worksheets/, renders page previews and a thumbnail,
+  3. Copies the PDF into worksheets/ (tests, reviews and projects into tests-and-projects/), renders page previews and a thumbnail,
      and updates assets/worksheets.js and assets/worksheet-text.js.
 
 Answer keys are refused (the site holds student copies only) unless --allow-key.
@@ -27,6 +27,7 @@ SITE = Path(__file__).resolve().parent.parent
 REG = SITE / "assets" / "worksheets.js"
 TXT = SITE / "assets" / "worksheet-text.js"
 WS = SITE / "worksheets"
+TP = SITE / "tests-and-projects"   # tests, reviews and projects get their own folder
 
 # Words that point to a class even when no existing sheet is similar yet.
 CLASS_HINTS = {
@@ -201,9 +202,9 @@ def keep_pages(src, spec, dst):
     with open(dst, "wb") as f:
         wtr.write(f)
 
-def render(pdf, stem):
+def render(pdf, stem, out):
     from PIL import Image
-    pdir = WS / "pages" / stem
+    pdir = out / "pages" / stem
     if pdir.exists():
         shutil.rmtree(pdir)
     pdir.mkdir(parents=True)
@@ -214,8 +215,8 @@ def render(pdf, stem):
             shutil.move(str(f), pdir / f"{k}.jpg")
     im = Image.open(pdir / "1.jpg").convert("RGB")
     im.thumbnail((325, 420))
-    (WS / "thumbs").mkdir(exist_ok=True)
-    im.save(WS / "thumbs" / f"{stem}.jpg", quality=80)
+    (out / "thumbs").mkdir(exist_ok=True)
+    im.save(out / "thumbs" / f"{stem}.jpg", quality=80)
     return len(files)
 
 
@@ -294,20 +295,24 @@ def main():
     if a.level: entry["level"] = a.level
     if a.problems: entry["problems"] = a.problems
     entry["file"] = fname
+    out = TP if kind in KIND_TOPIC else WS
+    if out is TP:
+        entry["folder"] = TP.name
     if a.notes: entry["notes"] = a.notes
-    print(f"  File: worksheets/{fname}")
+    print(f"  File: {out.name}/{fname}")
     if a.dry_run:
         print("  Dry run: nothing written.")
         return
 
-    dst = WS / fname
+    out.mkdir(exist_ok=True)
+    dst = out / fname
     if a.pages:
         keep_pages(src, a.pages, dst)
     else:
         shutil.copyfile(src, dst)
     if cls not in subjects:
         subjects[cls] = "#5B5BF7"
-    n = render(dst, stem)
+    n = render(dst, stem, out)
     final_words = words_of(run("pdftotext", "-layout", str(dst), "-"))
     text[fname] = " ".join(words_of(title.lower() + " " + kind.lower()) + final_words)
     pages[fname] = n

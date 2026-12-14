@@ -128,6 +128,7 @@
       const grid = $("ws-grid"), chips = $("chips"), q = $("ws-q"), count = $("ws-count");
       const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       const base = f => f.replace(/\.pdf$/, "");
+      const dir = w => w.folder ? `../${w.folder}/` : ""; // tests & projects live in their own top-level folder
       const norm = s => String(s).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ");
       list.forEach((w, i) => {
         w.i = i;
@@ -181,7 +182,7 @@
         }
         const card = ({ w, inBody }) => `
           <button class="card ws-card" style="--c:${colors[w.subject] || "var(--brand)"}" data-i="${w.i}" aria-label="Preview ${esc(w.title)}">
-            <div class="ws-thumb"><img src="thumbs/${esc(base(w.file))}.jpg" alt="" loading="lazy" width="420" height="543"></div>
+            <div class="ws-thumb"><img src="${dir(w)}thumbs/${esc(base(w.file))}.jpg" alt="" loading="lazy" width="420" height="543"></div>
             <div class="ws-body">
               <h4>${esc(w.title)}</h4>
               ${inBody.length ? `<span class="ws-hit">Mentions ${inBody.map(t => `<mark>${esc(t)}</mark>`).join(", ")} inside</span>` : ""}
@@ -218,10 +219,10 @@
         lastFocus = document.activeElement;
         $("viewer-title").textContent = w.title;
         $("viewer-sub").textContent = `${w.subject} · ${w.topic} · ${w.pages} ${w.pages === 1 ? "page" : "pages"}`;
-        $("viewer-pdf").href = encodeURIComponent(w.file);
+        $("viewer-pdf").href = dir(w) + encodeURIComponent(w.file);
         const b = base(w.file);
         $("viewer-pages").innerHTML = Array.from({ length: w.pages }, (_, k) => `
-          <figure><img src="pages/${esc(b)}/${k + 1}.jpg" alt="${esc(w.title)}, page ${k + 1}" ${k ? 'loading="lazy"' : ""} width="850" height="1100">
+          <figure><img src="${dir(w)}pages/${esc(b)}/${k + 1}.jpg" alt="${esc(w.title)}, page ${k + 1}" ${k ? 'loading="lazy"' : ""} width="850" height="1100">
           <figcaption>Page ${k + 1} of ${w.pages}</figcaption></figure>`).join("");
         viewer.showModal();
         viewer.scrollTop = 0;
