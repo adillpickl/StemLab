@@ -60,6 +60,10 @@
     .editor .hint.bad { color: var(--bad); }
     .editor .hint.good { color: var(--good); }
     .editor .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+    .pending { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--text); font-size: 14px; font-weight: 600; }
+    .pending[hidden] { display: none; }
+    .pending .sp { flex: 1; min-width: 12px; }
+    .pending a { color: var(--brand); font-weight: 700; }
     .viewer-pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 20px 12px 60px; }
     .viewer-pages figure { margin: 0; width: min(860px, 100%); }
     .viewer-pages img { width: 100%; height: auto; background: #fff; border-radius: 6px; box-shadow: var(--shadow-lg); }
@@ -121,6 +125,7 @@
         </label>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filter by class"></div>
+      <div class="pending" id="pending" hidden aria-live="polite"><span id="pending-text"></span><span class="sp"></span><a id="pending-preview" target="_blank" rel="noopener">See preview</a><button type="button" class="btn btn-primary btn-sm" id="pending-publish">Publish now</button></div>
       <p class="ws-count" id="ws-count" aria-live="polite"></p>
       <div class="ws-list" id="ws-grid"></div>
     </section>
@@ -361,12 +366,36 @@
           subjects = Object.keys(colors).filter(s => list.some(x => x.subject === s));
           renderChips(); renderGrid();
           edMsg.className = "hint good";
-          edMsg.textContent = d.unchanged ? "Nothing changed." : "Saved. Students will see it in about a minute, after the site redeploys.";
+          edMsg.textContent = d.unchanged ? "Nothing changed." : d.warning ? d.warning : "Saved to pending edits. Students see it after you press Publish now.";
+          showPending(d);
           setTimeout(() => editor.open && editor.close(), 1600);
         } catch (err) {
           edMsg.className = "hint bad"; edMsg.textContent = err.message;
           if (/password/i.test(err.message)) sessionStorage.removeItem("ml-teacher-pass");
         } finally { $("ed-save").disabled = false; }
+      });
+
+
+      // Pending (unpublished) edits banner: edits are batched on one branch and go live together, saving deploys.
+      const pendingBox = $("pending");
+      function showPending(st) {
+        if (!teacher || !st || st.pending === undefined) return;
+        pendingBox.hidden = !st.pending;
+        if (!st.pending) return;
+        $("pending-text").textContent = `${st.count ?? "Some"} ${st.count === 1 ? "edit is" : "edits are"} saved but not live yet.`;
+        $("pending-preview").href = st.previewUrl || st.prUrl || "#";
+      }
+      if (teacher) fetch("/.netlify/functions/edit-worksheet").then(r => r.ok ? r.json() : null).then(showPending).catch(() => {});
+      $("pending-publish").addEventListener("click", async () => {
+        if (!confirm("Publish all saved edits to the live site now? This uses one deploy.")) return;
+        const b = $("pending-publish"); b.disabled = true; $("pending-text").textContent = "Publishing…";
+        try {
+          const r = await fetch("/.netlify/functions/edit-worksheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "publish", password: sessionStorage.getItem("ml-teacher-pass") || "" }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || `Publish failed (${r.status})`);
+          $("pending-text").textContent = "Published. The live site updates in about a minute.";
+          $("pending-preview").hidden = true; b.hidden = true;
+        } catch (err) { $("pending-text").textContent = err.message; b.disabled = false; }
       });
 
       const startQ = new URLSearchParams(location.search).get("q");

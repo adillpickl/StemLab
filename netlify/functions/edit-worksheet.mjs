@@ -1,11 +1,18 @@
 // Teacher-only edit of a worksheet's title, class and topic.
-// Saves by committing the change to assets/worksheets.js in the GitHub repo; Netlify then redeploys (~1 min).
+// Saves are batched to save Netlify deploy credits: each edit is committed to one "pending-edits" branch with one
+// open pull request into main. Netlify builds a free deploy preview of it; nothing goes live until it is published
+// (the Publish button here, or merging the PR on GitHub), which is a single production deploy for any number of edits.
+//
+// GET  -> { pending, count, prUrl, previewUrl }       status for the teacher banner
+// POST { action: "publish" }                          merges the pending PR (one deploy)
+// POST { file, title, subject, topic, ... }           saves one edit to the pending branch
 //
 // Netlify environment variables (Site configuration > Environment variables):
 //   TEACHER_PASSWORD  optional. If set, saves need this passphrase. If not set, anyone who sends a save can edit (Aadil asked for no password for now).
-//   GITHUB_TOKEN      fine-grained token with "Contents: Read and write" on this repo only
+//   GITHUB_TOKEN      fine-grained token on this repo only: "Contents: Read and write" and "Pull requests: Read and write"
 //   GITHUB_REPO       optional, default "adillpickl/stemlab"
-//   GITHUB_BRANCH     optional, default "main"
+//   GITHUB_BRANCH     optional, default "main" (the live branch)
+//   SITE_NAME         optional, default "fusionstem" (for the deploy preview link)
 import { createHash, timingSafeEqual } from "node:crypto";
 
 const REG_PATH = "assets/worksheets.js";
@@ -42,12 +49,36 @@ function writeRegistry(src, reg, subjects, items) {
   return out;
 }
 
+const PENDING = "pending-edits";
+
 export default async (req) => {
-  if (req.method !== "POST") return json(405, { error: "POST only" });
   const { TEACHER_PASSWORD, GITHUB_TOKEN } = process.env;
   const repo = process.env.GITHUB_REPO || "adillpickl/stemlab";
-  const branch = process.env.GITHUB_BRANCH || "main";
+  const base = process.env.GITHUB_BRANCH || "main";
+  const site = process.env.SITE_NAME || "fusionstem";
   if (!GITHUB_TOKEN) return json(503, { error: "Editing is not set up yet: add GITHUB_TOKEN in Netlify." });
+
+  const gh = (path, init = {}) => fetch(`https://api.github.com/repos/${repo}/${path}`, {
+    ...init,
+    headers: { authorization: `Bearer ${GITHUB_TOKEN}`, accept: "application/vnd.github+json", "user-agent": "math-labs-editor", "content-type": "application/json", ...(init.headers || {}) },
+  });
+  const owner = repo.split("/")[0];
+  const openPR = async () => {
+    const r = await gh(`pulls?state=open&head=${encodeURIComponent(owner + ":" + PENDING)}&base=${encodeURIComponent(base)}`);
+    if (!r.ok) return null;
+    const list = await r.json();
+    return list[0] || null;
+  };
+  const status = async () => {
+    const pr = await openPR();
+    if (!pr) return { pending: false, count: 0 };
+    const c = await gh(`compare/${encodeURIComponent(base)}...${encodeURIComponent(PENDING)}`);
+    const count = c.ok ? (await c.json()).ahead_by : null;
+    return { pending: true, count, prNumber: pr.number, prUrl: pr.html_url, previewUrl: `https://deploy-preview-${pr.number}--${site}.netlify.app/worksheets/index.html` };
+  };
+
+  if (req.method === "GET") return json(200, await status());
+  if (req.method !== "POST") return json(405, { error: "GET or POST only" });
 
   let body;
   try { body = await req.json(); } catch { return json(400, { error: "Bad request" }); }
@@ -56,18 +87,36 @@ export default async (req) => {
     return json(401, { error: "Wrong teacher password.", needPassword: true });
   }
 
+  // ---- Publish: merge the pending PR (one production deploy) ----
+  if (body.action === "publish") {
+    const pr = await openPR();
+    if (!pr) return json(200, { ok: true, nothingPending: true });
+    const m = await gh(`pulls/${pr.number}/merge`, { method: "PUT", body: JSON.stringify({ merge_method: "squash", commit_title: `Publish teacher edits (#${pr.number})` }) });
+    if (!m.ok) return json(502, { error: `GitHub refused to publish (${m.status}). You can merge it here: ${pr.html_url}` });
+    return json(200, { ok: true, published: true });
+  }
+
+  // ---- Save one edit onto the pending branch ----
   const file = clean(body.file, 200);
   const title = clean(body.title), subject = clean(body.subject, 60), topic = clean(body.topic, 80);
   if (!file || !title || !subject || !topic) return json(400, { error: "Title, class and topic are all required." });
 
-  const gh = (path, init = {}) => fetch(`https://api.github.com/repos/${repo}/${path}`, {
-    ...init,
-    headers: { authorization: `Bearer ${GITHUB_TOKEN}`, accept: "application/vnd.github+json", "user-agent": "math-labs-editor", ...(init.headers || {}) },
-  });
+  // Make sure the pending branch exists and, if no PR is open (last batch was published), restart it from main.
+  const baseRef = await gh(`git/ref/heads/${encodeURIComponent(base)}`);
+  if (!baseRef.ok) return json(502, { error: `Could not read ${base} from GitHub (${baseRef.status}).` });
+  const baseSha = (await baseRef.json()).object.sha;
+  let pr = await openPR();
+  const pend = await gh(`git/ref/heads/${PENDING}`);
+  if (!pend.ok) {
+    const c = await gh("git/refs", { method: "POST", body: JSON.stringify({ ref: `refs/heads/${PENDING}`, sha: baseSha }) });
+    if (!c.ok) return json(502, { error: `Could not start the pending-edits branch (${c.status}).` });
+  } else if (!pr) {
+    const u = await gh(`git/refs/heads/${PENDING}`, { method: "PATCH", body: JSON.stringify({ sha: baseSha, force: true }) });
+    if (!u.ok) return json(502, { error: `Could not reset the pending-edits branch (${u.status}).` });
+  }
 
-  // Retry once if someone else committed between our read and write.
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await gh(`contents/${REG_PATH}?ref=${encodeURIComponent(branch)}`);
+    const r = await gh(`contents/${REG_PATH}?ref=${PENDING}`);
     if (!r.ok) return json(502, { error: `Could not read the worksheet list from GitHub (${r.status}).` });
     const meta = await r.json();
     const src = Buffer.from(meta.content, "base64").toString("utf8");
@@ -94,7 +143,7 @@ export default async (req) => {
     for (const t of targets) { t.subject = newSubject; t.topic = newTopic; }
 
     const changed = before.title !== w.title || before.subject !== w.subject || before.topic !== w.topic;
-    if (!changed) return json(200, { ok: true, unchanged: true, entry: w });
+    if (!changed) return json(200, { ok: true, unchanged: true, entry: w, ...(await status()) });
 
     const parts = [];
     if (before.title !== w.title) parts.push(`title "${before.title}" -> "${w.title}"`);
@@ -102,17 +151,24 @@ export default async (req) => {
     if (before.topic !== w.topic) parts.push(`topic ${before.topic} -> ${w.topic}${targets.length > 1 ? ` (${targets.length} sheets)` : ""}`);
     const put = await gh(`contents/${REG_PATH}`, {
       method: "PUT",
-      headers: { "content-type": "application/json" },
       body: JSON.stringify({
         message: `Teacher edit: ${file}: ${parts.join("; ")}`,
         content: Buffer.from(writeRegistry(src, reg, subjects, items), "utf8").toString("base64"),
         sha: meta.sha,
-        branch,
+        branch: PENDING,
       }),
     });
     if (put.status === 409 && attempt === 0) continue;
     if (!put.ok) return json(502, { error: `GitHub refused the save (${put.status}).` });
-    return json(200, { ok: true, entry: w, moved: targets.length, snapped: { subject: newSubject !== subject, topic: newTopic !== topic } });
+
+    if (!pr) {
+      const c = await gh("pulls", { method: "POST", body: JSON.stringify({
+        title: "Teacher edits waiting to publish", head: PENDING, base,
+        body: "Edits saved with the ✎ button on the worksheets page. Merge this (or press Publish on the site) to put them all live in one deploy.",
+      }) });
+      if (!c.ok) return json(200, { ok: true, entry: w, moved: targets.length, warning: `Saved to the pending-edits branch, but the token can't open a pull request (${c.status}). Give the token "Pull requests: Read and write".` });
+    }
+    return json(200, { ok: true, entry: w, moved: targets.length, ...(await status()) });
   }
   return json(409, { error: "Someone else saved at the same time. Try again." });
 };
