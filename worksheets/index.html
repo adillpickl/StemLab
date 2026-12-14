@@ -230,7 +230,7 @@
           // Order: practice topics, then one group per unit test (test + its review), then projects
           const isUnit = t => rows.filter(r => r.w.topic === t).every(r => r.w.kind === "Test" || r.w.kind === "Review");
           const pin = t => t === "Projects" ? 2 : isUnit(t) ? 1 : 0;
-          const topics = [...new Set(rows.map(r => r.w.topic))].sort((a, b) => pin(a) - pin(b) || a.localeCompare(b));
+          const topics = [...new Set(rows.map(r => r.w.topic))].sort((a, b) => pin(a) - pin(b) || a.localeCompare(b, undefined, { numeric: true })); // Unit 2 before Unit 10
           const ck = "c:" + cls;
           const cOpen = searching || current === cls || openKeys.has(ck);
           return `<details class="cls" style="--c:${colors[cls] || "var(--brand)"}" data-key="${esc(ck)}"${cOpen ? " open" : ""}>
