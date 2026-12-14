@@ -2,7 +2,7 @@
 // Saves by committing the change to assets/worksheets.js in the GitHub repo; Netlify then redeploys (~1 min).
 //
 // Netlify environment variables (Site configuration > Environment variables):
-//   TEACHER_PASSWORD  the passphrase typed in the edit form (use a long one)
+//   TEACHER_PASSWORD  optional. If set, saves need this passphrase. If not set, anyone who sends a save can edit (Aadil asked for no password for now).
 //   GITHUB_TOKEN      fine-grained token with "Contents: Read and write" on this repo only
 //   GITHUB_REPO       optional, default "adillpickl/stemlab"
 //   GITHUB_BRANCH     optional, default "main"
@@ -47,13 +47,13 @@ export default async (req) => {
   const { TEACHER_PASSWORD, GITHUB_TOKEN } = process.env;
   const repo = process.env.GITHUB_REPO || "adillpickl/stemlab";
   const branch = process.env.GITHUB_BRANCH || "main";
-  if (!TEACHER_PASSWORD || !GITHUB_TOKEN) return json(503, { error: "Editing is not set up yet: add TEACHER_PASSWORD and GITHUB_TOKEN in Netlify." });
+  if (!GITHUB_TOKEN) return json(503, { error: "Editing is not set up yet: add GITHUB_TOKEN in Netlify." });
 
   let body;
   try { body = await req.json(); } catch { return json(400, { error: "Bad request" }); }
-  if (!sameSecret(body.password || "", TEACHER_PASSWORD)) {
+  if (TEACHER_PASSWORD && !sameSecret(body.password || "", TEACHER_PASSWORD)) {
     await new Promise(r => setTimeout(r, 800)); // slow down guessing
-    return json(401, { error: "Wrong teacher password." });
+    return json(401, { error: "Wrong teacher password.", needPassword: true });
   }
 
   const file = clean(body.file, 200);

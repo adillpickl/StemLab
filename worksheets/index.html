@@ -139,7 +139,7 @@
         <label>Topic<input type="text" id="ed-topic" list="ed-topics" required maxlength="80" autocomplete="off"></label>
         <label class="chk" id="ed-all-wrap"><input type="checkbox" id="ed-all"> <span id="ed-all-label">Rename this topic for every sheet in it</span></label>
         <p class="hint" id="ed-match"></p>
-        <label>Teacher password<input type="password" id="ed-pass" required autocomplete="current-password"></label>
+        <label id="ed-pass-wrap" hidden>Teacher password<input type="password" id="ed-pass" autocomplete="current-password"></label>
         <p class="hint" id="ed-msg" aria-live="polite"></p>
         <div class="row"><button type="button" class="btn btn-sm" id="ed-cancel">Cancel</button><button type="submit" class="btn btn-primary btn-sm" id="ed-save">Save</button></div>
       </form>
@@ -320,6 +320,7 @@
         $("ed-all-label").textContent = `Also move/rename the topic for the other ${n - 1} ${n - 1 === 1 ? "sheet" : "sheets"} in “${w.topic}”`;
         $("ed-classes").innerHTML = allClasses().map(c => `<option value="${esc(c)}">`).join("");
         $("ed-pass").value = sessionStorage.getItem("ml-teacher-pass") || "";
+        $("ed-pass-wrap").hidden = !sessionStorage.getItem("ml-need-pass");
         edMsg.textContent = ""; edMsg.className = "hint";
         refreshMatch();
         editor.showModal(); edT.focus();
@@ -343,6 +344,7 @@
         try {
           const r = await fetch("/.netlify/functions/edit-worksheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
           const d = await r.json().catch(() => ({}));
+          if (d.needPassword) { sessionStorage.setItem("ml-need-pass", "1"); $("ed-pass-wrap").hidden = false; $("ed-pass").focus(); }
           if (!r.ok) throw new Error(d.error || `Save failed (${r.status})`);
           sessionStorage.setItem("ml-teacher-pass", payload.password);
           const old = { subject: w.subject, topic: w.topic };
