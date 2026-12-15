@@ -24,6 +24,15 @@ Bite-sized, no-login interactive experiences for students. Plain HTML/CSS/JS, no
 
 ## Teacher editing (title, class, topic)
 - Open `worksheets/index.html?teacher=1` once in a tab: a ✎ button appears next to the title in the worksheet viewer (students never see it; `?teacher=0` hides it again).
-- Saving sends the change to the Netlify Function `netlify/functions/edit-worksheet.mjs`, which checks the teacher password and commits the edit to `assets/worksheets.js` on GitHub. Netlify then redeploys (about a minute).
+- Saving sends the change to the Netlify Function `netlify/functions/edit-worksheet.mjs`, which commits it to `assets/worksheets.js` on a `pending-edits` branch with one open PR into main (Netlify builds a free deploy preview of it). Teacher view shows a banner with the count, a preview link and **Publish now**, which merges the PR: one production deploy for the whole batch (saves Netlify credits).
 - Class and topic snap to existing ones when they match ignoring case, "&"/"and" and plurals; a brand-new class asks for confirmation. An option renames/moves the whole topic at once.
-- Netlify environment variables (a change only reaches the function after the next deploy): `GITHUB_TOKEN` (required; fine-grained token, this repo only, Contents read and write). `TEACHER_PASSWORD` is optional: with it set, saving asks for that passphrase; without it (current setup, Aadil asked 2026-12-14) anyone who calls the function can edit names. Optional: `GITHUB_REPO`, `GITHUB_BRANCH`.
+- Netlify environment variables (a change only reaches the function after the next deploy): `GITHUB_TOKEN` (required; fine-grained token, this repo only, Contents and Pull requests read and write). `TEACHER_PASSWORD` is optional: with it set, saving asks for that passphrase; without it (current setup, Aadil asked 2026-12-14) anyone who calls the function can edit names. Optional: `GITHUB_REPO`, `GITHUB_BRANCH`.
+
+## Topics and tags
+- Each entry's `topic` is the group it is listed under in its class. Optional `tags` (a list) are extra topics that only feed search: searching a tag finds every sheet that has it, and the viewer lists a sheet's tags as links that run that search.
+- The ✎ editor and the uploader pick class and topic from dropdowns of existing ones (ending in "New class…" / "New topic…"), and tags from a dropdown of every topic and tag on the site (ending in "New tag…"). Names that match an existing one (ignoring case, "&"/"and", plurals) are reused instead of creating a duplicate.
+
+## Teacher upload (+ Add worksheet)
+- In teacher view (`?teacher=1`) a **+ Add worksheet** button opens an upload dialog: PDF, title, type (Worksheet/Test/Review/Project), class, topic and tags. It suggests a class and topic from the most similar existing sheet.
+- Everything is prepared in the browser with pdf.js and pdf-lib (`assets/vendor/`): page previews (1100 px), the card thumbnail, the search words, and the student copy. Pages that say "answer key" (or "solutions", "teacher copy") start unchecked, and unchecked pages are cut out of the PDF before upload.
+- Files go up one at a time (`action: "blob"`, each under Netlify's 6 MB request limit, so PDFs must be under about 4 MB), then `action: "add"` writes the PDF, previews and both registry files in one commit on the `pending-edits` branch. Worksheets go to `worksheets/`, tests/reviews/projects to `tests-and-projects/`. Nothing is live until **Publish now**.
