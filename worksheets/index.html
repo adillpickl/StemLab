@@ -106,8 +106,6 @@
     /* Kuta Software: external links only, nothing hosted here */
     .ext-tag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
     .kuta-body { padding: 0 0 12px 22px; }
-    .kuta-note { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
-    .kuta-note a { color: inherit; }
     .kuta-sec { border-bottom: 1px solid var(--border); }
     .kuta-sec:last-child { border-bottom: 0; }
     .kuta-sec-h { display: flex; align-items: center; gap: 10px; padding: 10px 4px; min-height: 46px; font-size: 16px; font-weight: 700; color: var(--text); cursor: pointer; list-style: none; }
@@ -225,8 +223,7 @@
       function kutaGroup(cls, k, searching) {
         const kk = "k:" + cls;
         return `<details class="topic kuta" data-key="${esc(kk)}"${searching || openKeys.has(kk) ? " open" : ""}><summary class="topic-h"><span class="chev" aria-hidden="true"></span>Kuta Software practice<span class="ext-tag">External links</span><span class="cnt">${k.n}</span></summary>
-          <div class="kuta-body"><p class="kuta-note">Free worksheets from <a href="${esc(k.page)}" target="_blank" rel="noopener">Kuta Software</a>. Each link opens Kuta's own PDF on kutasoftware.com in a new tab; nothing here is hosted on Math-Labs.</p>
-          <div class="kuta-secs">${k.secs.map(sec => { const sk = kk + "|" + sec.section; return `<details class="kuta-sec" data-key="${esc(sk)}"${searching || openKeys.has(sk) ? " open" : ""}><summary class="kuta-sec-h"><span class="chev" aria-hidden="true"></span>${esc(sec.section)}<span class="cnt">${sec.links.length}</span></summary><ul>${sec.links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener external">${esc(l.title)}<span class="ext" aria-label="(opens kutasoftware.com)">↗</span></a></li>`).join("")}</ul></details>`; }).join("")}</div></div></details>`;
+          <div class="kuta-body"><div class="kuta-secs">${k.secs.map(sec => { const sk = kk + "|" + sec.section; return `<details class="kuta-sec" data-key="${esc(sk)}"${searching || openKeys.has(sk) ? " open" : ""}><summary class="kuta-sec-h"><span class="chev" aria-hidden="true"></span>${esc(sec.section)}<span class="cnt">${sec.links.length}</span></summary><ul>${sec.links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener external">${esc(l.title)}<span class="ext" aria-label="(opens kutasoftware.com)">↗</span></a></li>`).join("")}</ul></details>`; }).join("")}</div></div></details>`;
       }
 
       function renderChips() {
