@@ -105,16 +105,17 @@
     @media (prefers-color-scheme: dark) { .ws-subj { filter: brightness(1.5); } }
     /* Kuta Software: external links only, nothing hosted here */
     .ext-tag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
-    .kuta-body { padding: 0 0 14px; }
-    .kuta-note { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
+    .kuta-body { padding: 0 0 12px 22px; }
+    .kuta-note { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
     .kuta-note a { color: inherit; }
-    .kuta-secs { columns: 260px; column-gap: 24px; }
-    .kuta-sec { break-inside: avoid; margin: 0 0 12px; }
-    .kuta-sec h5 { margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-    .kuta-sec ul { list-style: none; margin: 0; padding: 0; }
-    .kuta-sec a { display: flex; align-items: baseline; gap: 6px; padding: 5px 2px; min-height: 32px; color: var(--text); text-decoration: none; font-size: 14.5px; border-radius: 6px; }
-    .kuta-sec a:hover { color: var(--brand); text-decoration: underline; }
-    .kuta-sec a .ext { color: var(--muted); font-size: 12px; flex: none; }
+    .kuta-sec { border-bottom: 1px solid var(--border); }
+    .kuta-sec:last-child { border-bottom: 0; }
+    .kuta-sec-h { display: flex; align-items: center; gap: 10px; padding: 10px 4px; min-height: 46px; font-size: 16px; font-weight: 700; color: var(--text); cursor: pointer; list-style: none; }
+    .kuta-sec-h .cnt { font-weight: 600; }
+    .kuta-sec ul { list-style: none; margin: 0; padding: 0 0 12px 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 20px; }
+    .kuta-sec a { display: flex; align-items: center; gap: 8px; padding: 7px 4px; min-height: 40px; color: var(--text); text-decoration: none; font-size: 16px; border-radius: 8px; }
+    .kuta-sec a:hover { color: var(--brand); background: var(--surface-2); }
+    .kuta-sec a .ext { color: var(--muted); font-size: 14px; flex: none; }
   </style>
 </head>
 <body>
@@ -225,7 +226,7 @@
         const kk = "k:" + cls;
         return `<details class="topic kuta" data-key="${esc(kk)}"${searching || openKeys.has(kk) ? " open" : ""}><summary class="topic-h"><span class="chev" aria-hidden="true"></span>Kuta Software practice<span class="ext-tag">External links</span><span class="cnt">${k.n}</span></summary>
           <div class="kuta-body"><p class="kuta-note">Free worksheets from <a href="${esc(k.page)}" target="_blank" rel="noopener">Kuta Software</a>. Each link opens Kuta's own PDF on kutasoftware.com in a new tab; nothing here is hosted on Math-Labs.</p>
-          <div class="kuta-secs">${k.secs.map(sec => `<div class="kuta-sec"><h5>${esc(sec.section)}</h5><ul>${sec.links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener external">${esc(l.title)}<span class="ext" aria-label="(opens kutasoftware.com)">↗</span></a></li>`).join("")}</ul></div>`).join("")}</div></div></details>`;
+          <div class="kuta-secs">${k.secs.map(sec => { const sk = kk + "|" + sec.section; return `<details class="kuta-sec" data-key="${esc(sk)}"${searching || openKeys.has(sk) ? " open" : ""}><summary class="kuta-sec-h"><span class="chev" aria-hidden="true"></span>${esc(sec.section)}<span class="cnt">${sec.links.length}</span></summary><ul>${sec.links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener external">${esc(l.title)}<span class="ext" aria-label="(opens kutasoftware.com)">↗</span></a></li>`).join("")}</ul></details>`; }).join("")}</div></div></details>`;
       }
 
       function renderChips() {
