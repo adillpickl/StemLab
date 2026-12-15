@@ -114,6 +114,8 @@
     .kuta-sec a { display: flex; align-items: center; gap: 8px; padding: 7px 4px; min-height: 40px; color: var(--text); text-decoration: none; font-size: 16px; border-radius: 8px; }
     .kuta-sec a:hover { color: var(--brand); background: var(--surface-2); }
     .kuta-sec a .ext { color: var(--muted); font-size: 14px; flex: none; }
+    .viewer-pages.kuta-frame { padding: 0; height: calc(100dvh - 66px); }
+    .viewer-pages.kuta-frame iframe { width: 100%; height: 100%; border: 0; background: #fff; }
   </style>
 </head>
 <body>
@@ -223,7 +225,7 @@
       function kutaGroup(cls, k, searching) {
         const kk = "k:" + cls;
         return `<details class="topic kuta" data-key="${esc(kk)}"${searching || openKeys.has(kk) ? " open" : ""}><summary class="topic-h"><span class="chev" aria-hidden="true"></span>Kuta Software practice<span class="ext-tag">External links</span><span class="cnt">${k.n}</span></summary>
-          <div class="kuta-body"><div class="kuta-secs">${k.secs.map(sec => { const sk = kk + "|" + sec.section; return `<details class="kuta-sec" data-key="${esc(sk)}"${searching || openKeys.has(sk) ? " open" : ""}><summary class="kuta-sec-h"><span class="chev" aria-hidden="true"></span>${esc(sec.section)}<span class="cnt">${sec.links.length}</span></summary><ul>${sec.links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener external">${esc(l.title)}<span class="ext" aria-label="(opens kutasoftware.com)">↗</span></a></li>`).join("")}</ul></details>`; }).join("")}</div></div></details>`;
+          <div class="kuta-body"><div class="kuta-secs">${k.secs.map(sec => { const sk = kk + "|" + sec.section; return `<details class="kuta-sec" data-key="${esc(sk)}"${searching || openKeys.has(sk) ? " open" : ""}><summary class="kuta-sec-h"><span class="chev" aria-hidden="true"></span>${esc(sec.section)}<span class="cnt">${sec.links.length}</span></summary><ul>${sec.links.map(l => `<li><a class="kuta-link" href="${esc(l.url)}" target="_blank" rel="noopener external" data-sub="${esc(cls + " · Kuta Software · " + sec.section)}">${esc(l.title)}<span class="ext" aria-label="(opens kutasoftware.com)">↗</span></a></li>`).join("")}</ul></details>`; }).join("")}</div></div></details>`;
       }
 
       function renderChips() {
@@ -301,8 +303,24 @@
         viewer.scrollTop = 0;
         history.replaceState(null, "", "#ws=" + encodeURIComponent(b));
       }
+      // Kuta sheets: shown live from Kuta's own site inside the viewer (nothing copied or stored here).
+      // Browsers without a built-in PDF viewer (most phones) just open the link in a new tab.
+      function openKuta(a) {
+        lastFocus = document.activeElement;
+        current_w = null;
+        $("viewer-edit").hidden = true;
+        $("viewer-title").textContent = a.firstChild.textContent;
+        $("viewer-sub").textContent = a.dataset.sub;
+        $("viewer-pdf").href = a.href;
+        const pages = $("viewer-pages");
+        pages.classList.add("kuta-frame");
+        pages.innerHTML = `<iframe src="${esc(a.href)}" title="${esc(a.firstChild.textContent)} (Kuta Software)"></iframe>`;
+        viewer.showModal();
+      }
       function closeViewer() { if (viewer.open) viewer.close(); }
       viewer.addEventListener("close", () => {
+        const pages = $("viewer-pages");
+        if (pages.classList.contains("kuta-frame")) { pages.classList.remove("kuta-frame"); pages.innerHTML = ""; }
         history.replaceState(null, "", location.pathname + location.search);
         if (lastFocus) lastFocus.focus();
       });
@@ -310,6 +328,8 @@
 
       grid.addEventListener("click", e => {
         const c = e.target.closest(".ws-card"); if (c) openViewer(list[+c.dataset.i]);
+        const k = e.target.closest(".kuta-link");
+        if (k && navigator.pdfViewerEnabled && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); openKuta(k); }
       });
       chips.addEventListener("click", e => {
         const b = e.target.closest("button"); if (!b) return;
