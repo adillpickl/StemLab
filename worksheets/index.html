@@ -103,6 +103,18 @@
     .ws-kind.k-review { background: var(--good-soft); color: var(--good); }
     .ws-kind.k-project { background: var(--warn-soft); color: var(--warn); }
     @media (prefers-color-scheme: dark) { .ws-subj { filter: brightness(1.5); } }
+    /* Kuta Software: external links only, nothing hosted here */
+    .ext-tag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
+    .kuta-body { padding: 0 0 14px; }
+    .kuta-note { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
+    .kuta-note a { color: inherit; }
+    .kuta-secs { columns: 260px; column-gap: 24px; }
+    .kuta-sec { break-inside: avoid; margin: 0 0 12px; }
+    .kuta-sec h5 { margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    .kuta-sec ul { list-style: none; margin: 0; padding: 0; }
+    .kuta-sec a { display: flex; align-items: baseline; gap: 6px; padding: 5px 2px; min-height: 32px; color: var(--text); text-decoration: none; font-size: 14.5px; border-radius: 6px; }
+    .kuta-sec a:hover { color: var(--brand); text-decoration: underline; }
+    .kuta-sec a .ext { color: var(--muted); font-size: 12px; flex: none; }
   </style>
 </head>
 <body>
@@ -149,12 +161,14 @@
   </main>
   <script src="../assets/worksheets.js"></script>
   <script src="../assets/worksheet-text.js"></script>
+  <script src="../assets/kuta-links.js"></script>
   <script>
     (function () {
       const list = window.MATH_LABS_WORKSHEETS || [];
       const colors = window.WORKSHEET_SUBJECTS || {};
       const fullText = window.WORKSHEET_TEXT || {};
       const pageCount = window.WORKSHEET_PAGES || {};
+      const kuta = window.KUTA_LINKS || [];
       const $ = id => document.getElementById(id);
       const grid = $("ws-grid"), chips = $("chips"), q = $("ws-q"), count = $("ws-count");
       const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -193,6 +207,27 @@
         return { out, terms };
       }
 
+      // Kuta links: filtered by the same class chip and search words as the worksheets
+      function kutaMatches(terms) {
+        const by = {};
+        for (const k of kuta) {
+          if (current !== "All" && k.subject !== current) continue;
+          const secs = k.sections.map(sec => ({ section: sec.section, links: sec.links.filter(l => {
+            const hay = norm(`${l.title} ${sec.section} ${k.subject} kuta`);
+            return terms.every(t => hay.includes(t));
+          }) })).filter(sec => sec.links.length);
+          const n = secs.reduce((a, sec) => a + sec.links.length, 0);
+          if (n) by[k.subject] = { page: k.page, secs, n };
+        }
+        return by;
+      }
+      function kutaGroup(cls, k, searching) {
+        const kk = "k:" + cls;
+        return `<details class="topic kuta" data-key="${esc(kk)}"${searching || openKeys.has(kk) ? " open" : ""}><summary class="topic-h"><span class="chev" aria-hidden="true"></span>Kuta Software practice<span class="ext-tag">External links</span><span class="cnt">${k.n}</span></summary>
+          <div class="kuta-body"><p class="kuta-note">Free worksheets from <a href="${esc(k.page)}" target="_blank" rel="noopener">Kuta Software</a>. Each link opens Kuta's own PDF on kutasoftware.com in a new tab; nothing here is hosted on Math-Labs.</p>
+          <div class="kuta-secs">${k.secs.map(sec => `<div class="kuta-sec"><h5>${esc(sec.section)}</h5><ul>${sec.links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener external">${esc(l.title)}<span class="ext" aria-label="(opens kutasoftware.com)">↗</span></a></li>`).join("")}</ul></div>`).join("")}</div></div></details>`;
+      }
+
       function renderChips() {
         chips.innerHTML = ["All", ...subjects].map(s => {
           const n = s === "All" ? list.length : list.filter(w => w.subject === s).length;
@@ -204,10 +239,12 @@
 
       function renderGrid() {
         const { out, terms } = matches();
+        const kHits = kutaMatches(terms);
+        const kN = Object.values(kHits).reduce((a, k) => a + k.n, 0);
         count.textContent = terms.length || current !== "All"
-          ? `${out.length} ${out.length === 1 ? "worksheet" : "worksheets"}${terms.length ? ` for “${q.value.trim()}”` : ""}${current !== "All" ? ` in ${current}` : ""}`
+          ? `${out.length} ${out.length === 1 ? "worksheet" : "worksheets"}${terms.length && kN ? ` + ${kN} Kuta ${kN === 1 ? "link" : "links"}` : ""}${terms.length ? ` for “${q.value.trim()}”` : ""}${current !== "All" ? ` in ${current}` : ""}`
           : "";
-        if (!out.length) {
+        if (!out.length && !kN) {
           grid.innerHTML = `<div class="ws-empty">No worksheets match${terms.length ? ` “${esc(q.value.trim())}”` : ""}. Try another word${current !== "All" ? ", or pick All classes" : ""}.</div>`;
           return;
         }
@@ -222,11 +259,12 @@
             </div>
           </button>`;
         // Group: class (in WORKSHEET_SUBJECTS order) → topic (A–Z) → worksheets (best match first when searching)
-        const classes = [...subjects, ...new Set(out.map(r => r.w.subject).filter(s => !subjects.includes(s)))];
+        const classes = [...new Set([...subjects, ...out.map(r => r.w.subject), ...Object.keys(kHits)])];
         const searching = terms.length > 0;
         grid.innerHTML = classes.map(cls => {
           const rows = out.filter(r => r.w.subject === cls);
-          if (!rows.length) return "";
+          const kh = kHits[cls];
+          if (!rows.length && !kh) return "";
           // Order: practice topics, then one group per unit test (test + its review), then projects
           const isUnit = t => rows.filter(r => r.w.topic === t).every(r => r.w.kind === "Test" || r.w.kind === "Review");
           const pin = t => t === "Projects" ? 2 : isUnit(t) ? 1 : 0;
@@ -234,7 +272,7 @@
           const ck = "c:" + cls;
           const cOpen = searching || current === cls || openKeys.has(ck);
           return `<details class="cls" style="--c:${colors[cls] || "var(--brand)"}" data-key="${esc(ck)}"${cOpen ? " open" : ""}>
-            <summary class="cls-h"><span class="chev" aria-hidden="true"></span><span class="dot"></span>${esc(cls)}<span class="cnt"><span class="tp">${topics.length} ${topics.length === 1 ? "topic" : "topics"} · </span>${rows.length} ${rows.length === 1 ? "worksheet" : "worksheets"}</span></summary>
+            <summary class="cls-h"><span class="chev" aria-hidden="true"></span><span class="dot"></span>${esc(cls)}<span class="cnt"><span class="tp">${topics.length} ${topics.length === 1 ? "topic" : "topics"} · </span>${rows.length} ${rows.length === 1 ? "worksheet" : "worksheets"}${kh ? `<span class="tp"> · ${kh.n} Kuta</span>` : ""}</span></summary>
             <div class="cls-body">
             ${topics.map(t => {
               const kindOrder = { Test: 0, Review: 1 };
@@ -242,6 +280,7 @@
               const tk = "t:" + cls + "|" + t;
               return `<details class="topic" data-key="${esc(tk)}"${searching || openKeys.has(tk) ? " open" : ""}><summary class="topic-h"><span class="chev" aria-hidden="true"></span>${esc(t)}${pin(t) === 1 ? `<span class="unit-tag">${tr.some(r => r.w.kind === "Review") ? "Test + review" : "Test"}</span>` : ""}<span class="cnt">${tr.length}</span></summary><div class="ws-grid">${tr.map(card).join("")}</div></details>`;
             }).join("")}
+            ${kh ? kutaGroup(cls, kh, searching) : ""}
             </div>
           </details>`;
         }).join("");
