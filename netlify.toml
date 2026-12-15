@@ -20,3 +20,9 @@
   to = "/404.html"
   status = 404
   force = true
+
+# PDF tools for the teacher upload button (served as JavaScript modules)
+[[headers]]
+  for = "/assets/vendor/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"

@@ -47,7 +47,7 @@
     .t-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .edit-btn { flex: none; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; }
     .edit-btn:hover { color: var(--brand); border-color: var(--brand); }
-    .edit-btn[hidden], .editor [hidden] { display: none; }
+    .edit-btn[hidden], .editor [hidden], .viewer-tags[hidden] { display: none; }
     .editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 0; width: min(460px, calc(100vw - 24px)); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
     .editor::backdrop { background: rgba(10, 12, 20, .45); }
     .editor form { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
@@ -60,6 +60,32 @@
     .editor .hint.bad { color: var(--bad); }
     .editor .hint.good { color: var(--good); }
     .editor .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+    .editor select { min-height: 42px; border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; font: inherit; font-size: 15px; color: var(--text); background: var(--surface); }
+    .editor .fields { display: flex; flex-direction: column; gap: 12px; }
+    .editor .fields > input[type=text] { margin-top: -6px; }
+    .editor .lbl { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: -6px; }
+    .editor .opt { font-weight: 600; opacity: .8; }
+    .tagbox { display: flex; flex-wrap: wrap; gap: 6px; min-height: 8px; }
+    .tagbox:empty { display: none; }
+    .tag-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 700; }
+    .tag-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; }
+    .tagadd { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tagadd select, .tagadd input { flex: 1 1 180px; }
+    .adder { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+    .adder input[type=file] { font: inherit; font-size: 14px; }
+    .pgpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+    .pgpick:empty { display: none; }
+    .pgpick label { position: relative; gap: 4px; align-items: center; font-weight: 600; cursor: pointer; }
+    .pgpick img { width: 100%; height: auto; border: 2px solid var(--border); border-radius: 6px; background: #fff; }
+    .pgpick input:not(:checked) + img { opacity: .35; border-style: dashed; }
+    .pgpick input { position: absolute; top: 6px; left: 6px; width: 18px; height: 18px; }
+    .add-btn[hidden] { display: none; }
+    .viewer-tags { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .viewer-tags button { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); cursor: pointer; text-decoration: underline; }
+    .pending { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--text); font-size: 14px; font-weight: 600; }
+    .pending[hidden] { display: none; }
+    .pending .sp { flex: 1; min-width: 12px; }
+    .pending a { color: var(--brand); font-weight: 700; }
     .viewer-pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 20px 12px 60px; }
     .viewer-pages figure { margin: 0; width: min(860px, 100%); }
     .viewer-pages img { width: 100%; height: auto; background: #fff; border-radius: 6px; box-shadow: var(--shadow-lg); }
@@ -132,14 +158,16 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="ws-q" type="search" placeholder="Search any topic: slope, vectors, test review…" autocomplete="off">
         </label>
+        <button type="button" class="btn btn-primary add-btn" id="add-btn" hidden>+ Add worksheet</button>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filter by class"></div>
+      <div class="pending" id="pending" hidden aria-live="polite"><span id="pending-text"></span><span class="sp"></span><a id="pending-preview" target="_blank" rel="noopener">See preview</a><button type="button" class="btn btn-primary btn-sm" id="pending-publish">Publish now</button></div>
       <p class="ws-count" id="ws-count" aria-live="polite"></p>
       <div class="ws-list" id="ws-grid"></div>
     </section>
     <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
       <div class="viewer-bar">
-        <div class="t"><div class="t-row"><h2 id="viewer-title"></h2><button class="edit-btn" id="viewer-edit" hidden aria-label="Edit title, class and topic" title="Edit title, class and topic">✎</button></div><div class="sub" id="viewer-sub"></div></div>
+        <div class="t"><div class="t-row"><h2 id="viewer-title"></h2><button class="edit-btn" id="viewer-edit" hidden aria-label="Edit title, class and topic" title="Edit title, class and topic">✎</button></div><div class="sub" id="viewer-sub"></div><div class="viewer-tags" id="viewer-tags" hidden></div></div>
         <a class="btn btn-primary btn-sm" id="viewer-pdf" target="_blank" rel="noopener">⬇ <span class="long">Download / </span>Print PDF</a>
         <button class="x" id="viewer-close" aria-label="Close preview" autofocus>×</button>
       </div>
@@ -149,15 +177,25 @@
       <form id="editor-form" method="dialog">
         <h3 id="editor-h">Edit worksheet</h3>
         <label>Title<input type="text" id="ed-title" required maxlength="140"></label>
-        <label>Class<input type="text" id="ed-class" list="ed-classes" required maxlength="60" autocomplete="off"></label>
-        <label>Topic<input type="text" id="ed-topic" list="ed-topics" required maxlength="80" autocomplete="off"></label>
+        <div class="fields" id="ed-fields"></div>
         <label class="chk" id="ed-all-wrap"><input type="checkbox" id="ed-all"> <span id="ed-all-label">Rename this topic for every sheet in it</span></label>
-        <p class="hint" id="ed-match"></p>
         <label id="ed-pass-wrap" hidden>Teacher password<input type="password" id="ed-pass" autocomplete="current-password"></label>
         <p class="hint" id="ed-msg" aria-live="polite"></p>
         <div class="row"><button type="button" class="btn btn-sm" id="ed-cancel">Cancel</button><button type="submit" class="btn btn-primary btn-sm" id="ed-save">Save</button></div>
       </form>
-      <datalist id="ed-classes"></datalist><datalist id="ed-topics"></datalist>
+    </dialog>
+    <dialog class="editor adder" id="adder" aria-labelledby="add-h">
+      <form id="add-form" method="dialog">
+        <h3 id="add-h">Add a worksheet</h3>
+        <label>PDF file<input type="file" id="add-file" accept="application/pdf,.pdf" required></label>
+        <p class="hint" id="add-read" aria-live="polite"></p>
+        <div class="pgpick" id="add-pages" aria-label="Pages to include"></div>
+        <label>Title<input type="text" id="add-title" required maxlength="140"></label>
+        <label>Type<select id="add-kind"><option>Worksheet</option><option>Test</option><option>Review</option><option>Project</option></select></label>
+        <div class="fields" id="add-fields"></div>
+        <p class="hint" id="add-msg" aria-live="polite"></p>
+        <div class="row"><button type="button" class="btn btn-sm" id="add-cancel">Cancel</button><button type="submit" class="btn btn-primary btn-sm" id="add-save">Add worksheet</button></div>
+      </form>
     </dialog>
   </main>
   <script src="../assets/worksheets.js"></script>
@@ -176,10 +214,13 @@
       const base = f => f.replace(/\.pdf$/, "");
       const dir = w => w.folder ? `../${w.folder}/` : ""; // tests & projects live in their own top-level folder
       const norm = s => String(s).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ");
+      // Topics are tags: w.topic is the group the sheet is listed under, w.tags are extra tags that only feed search.
+      const tagsOf = w => [w.topic, ...(w.tags || [])].filter(Boolean);
+      const metaOf = w => norm([w.title, w.subject, ...tagsOf(w), w.level, w.kind, w.notes].filter(Boolean).join(" "));
       list.forEach((w, i) => {
         w.i = i;
         w.pages = pageCount[w.file] || 1;
-        w.meta = norm([w.title, w.subject, w.topic, w.level, w.kind, w.notes].filter(Boolean).join(" "));
+        w.meta = metaOf(w);
         w.body = norm(fullText[w.file] || "");
       });
       let subjects = Object.keys(colors).filter(s => list.some(w => w.subject === s));
@@ -250,7 +291,7 @@
         }
         const card = ({ w, inBody }) => `
           <button class="card ws-card" style="--c:${colors[w.subject] || "var(--brand)"}" data-i="${w.i}" aria-label="Preview ${esc(w.title)}">
-            <div class="ws-thumb"><img src="${dir(w)}thumbs/${esc(base(w.file))}.jpg" alt="" loading="lazy" width="420" height="543"></div>
+            <div class="ws-thumb"><img src="${w.local ? w.local.thumb : `${dir(w)}thumbs/${esc(base(w.file))}.jpg`}" alt="" loading="lazy" width="420" height="543"></div>
             <div class="ws-body">
               <h4>${esc(w.title)}</h4>
               ${inBody.length ? `<span class="ws-hit">Mentions ${inBody.map(t => `<mark>${esc(t)}</mark>`).join(", ")} inside</span>` : ""}
@@ -294,10 +335,11 @@
         $("viewer-edit").hidden = !teacher;
         $("viewer-title").textContent = w.title;
         $("viewer-sub").textContent = `${w.subject} · ${w.topic} · ${w.pages} ${w.pages === 1 ? "page" : "pages"}`;
-        $("viewer-pdf").href = dir(w) + encodeURIComponent(w.file);
+        showTags(w);
+        $("viewer-pdf").href = w.local ? w.local.pdf : dir(w) + encodeURIComponent(w.file);
         const b = base(w.file);
         $("viewer-pages").innerHTML = Array.from({ length: w.pages }, (_, k) => `
-          <figure><img src="${dir(w)}pages/${esc(b)}/${k + 1}.jpg" alt="${esc(w.title)}, page ${k + 1}" ${k ? 'loading="lazy"' : ""} width="850" height="1100">
+          <figure><img src="${w.local ? w.local.pages[k] : `${dir(w)}pages/${esc(b)}/${k + 1}.jpg`}" alt="${esc(w.title)}, page ${k + 1}" ${k ? 'loading="lazy"' : ""} width="850" height="1100">
           <figcaption>Page ${k + 1} of ${w.pages}</figcaption></figure>`).join("");
         viewer.showModal();
         viewer.scrollTop = 0;
@@ -309,6 +351,7 @@
         lastFocus = document.activeElement;
         current_w = null;
         $("viewer-edit").hidden = true;
+        $("viewer-tags").hidden = true;
         $("viewer-title").textContent = a.firstChild.textContent;
         $("viewer-sub").textContent = a.dataset.sub;
         $("viewer-pdf").href = a.href;
@@ -317,6 +360,16 @@
         pages.innerHTML = `<iframe src="${esc(a.href)}" title="${esc(a.firstChild.textContent)} (Kuta Software)"></iframe>`;
         viewer.showModal();
       }
+      // Extra tags: tap one to search for every sheet with that tag
+      function showTags(w) {
+        const t = w.tags || [], box = $("viewer-tags");
+        box.hidden = !t.length;
+        box.innerHTML = t.length ? "Tags: " + t.map(x => `<button type="button" data-tag="${esc(x)}">${esc(x)}</button>`).join(", ") : "";
+      }
+      $("viewer-tags").addEventListener("click", e => {
+        const b = e.target.closest("button[data-tag]"); if (!b) return;
+        q.value = b.dataset.tag; current = "All"; renderChips(); renderGrid(); closeViewer();
+      });
       function closeViewer() { if (viewer.open) viewer.close(); }
       viewer.addEventListener("close", () => {
         const pages = $("viewer-pages");
@@ -347,11 +400,12 @@
       if (params.get("teacher") === "1") sessionStorage.setItem("ml-teacher", "1");
       if (params.get("teacher") === "0") sessionStorage.removeItem("ml-teacher");
       const teacher = sessionStorage.getItem("ml-teacher") === "1";
-      const editor = $("editor"), edT = $("ed-title"), edC = $("ed-class"), edTp = $("ed-topic"), edAll = $("ed-all"), edMsg = $("ed-msg"), edMatch = $("ed-match");
+      const editor = $("editor"), edT = $("ed-title"), edAll = $("ed-all"), edMsg = $("ed-msg");
       const nk = s => norm(s).replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean)
         .map(x => x.length > 3 && x.endsWith("s") && !x.endsWith("ss") ? x.slice(0, -1) : x).filter(x => !["and", "the", "of"].includes(x)).join(" ");
       const allClasses = () => [...new Set([...Object.keys(colors), ...list.map(w => w.subject)])];
-      const topicsOf = c => [...new Set(list.filter(w => w.subject === c).map(w => w.topic))].sort();
+      const topicsOf = c => [...new Set(list.filter(w => w.subject === c).map(w => w.topic))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const allTags = () => [...new Set(list.flatMap(tagsOf))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       const close = (name, opts) => {
         const k = nk(name); if (!k) return null;
         const exact = opts.find(o => nk(o) === k); if (exact) return { o: exact, exact: true };
@@ -360,70 +414,302 @@
         for (const o of opts) { const os = new Set(nk(o).split(" ")); const inter = [...ks].filter(x => os.has(x)).length; const sc = inter / new Set([...ks, ...os]).size; if (sc > score) { score = sc; best = o; } }
         return score >= 0.5 ? { o: best, exact: false } : null;
       };
-      function refreshMatch() {
-        const cls = close(edC.value, allClasses());
-        const c = cls ? cls.o : edC.value.trim();
-        $("ed-topics").innerHTML = topicsOf(c).map(t => `<option value="${esc(t)}">`).join("");
-        const tp = close(edTp.value, topicsOf(c));
-        const notes = [];
-        if (edC.value.trim() && !cls) notes.push(`“${edC.value.trim()}” will be a new class.`);
-        else if (cls && cls.o !== edC.value.trim()) notes.push(`Class will be saved as existing “${cls.o}”.`);
-        if (edTp.value.trim() && tp && tp.o !== edTp.value.trim()) notes.push(tp.exact ? `Topic will be saved as existing “${tp.o}”.` : `Close to existing topic “${tp.o}”. Pick it from the list if that's what you mean.`);
-        else if (edTp.value.trim() && !tp) notes.push(`“${edTp.value.trim()}” will be a new topic in ${c || "this class"}.`);
-        edMatch.textContent = notes.join(" ");
-        edMatch.className = "hint" + (notes.some(n => /new|Close/.test(n)) ? " warn" : "");
+
+      // Class + topic dropdowns (existing ones, then "New…") and tag picker. Used by both the ✎ editor and the + uploader.
+      const NEW = "__new__";
+      const opt = (v, label = v) => `<option value="${esc(v)}">${esc(label)}</option>`;
+      function makeFields(box) {
+        box.innerHTML = `
+          <label>Class<select data-r="cls"></select></label>
+          <input type="text" data-r="clsNew" placeholder="Name of the new class" maxlength="60" hidden>
+          <label><span>Topic <span class="opt">(the group it's listed under)</span></span><select data-r="tp"></select></label>
+          <input type="text" data-r="tpNew" placeholder="Name of the new topic" maxlength="80" hidden>
+          <div class="lbl">Tags <span class="opt">(optional, for search)</span></div>
+          <div class="tagbox" data-r="tags"></div>
+          <div class="tagadd"><select data-r="tagSel" aria-label="Add a tag"></select><input type="text" data-r="tagNew" placeholder="New tag" maxlength="80" hidden aria-label="New tag"><button type="button" class="btn btn-sm" data-r="tagBtn" hidden>Add tag</button></div>
+          <p class="hint" data-r="match"></p>`;
+        const r = k => box.querySelector(`[data-r="${k}"]`);
+        const cls = r("cls"), clsNew = r("clsNew"), tp = r("tp"), tpNew = r("tpNew"), tagSel = r("tagSel"), tagNew = r("tagNew"), tagBtn = r("tagBtn"), match = r("match");
+        let tags = [];
+        const className = () => {
+          if (cls.value !== NEW) return { name: cls.value, isNew: false };
+          const m = close(clsNew.value, allClasses());
+          return m && m.exact ? { name: m.o, isNew: false } : { name: clsNew.value.trim(), isNew: true, near: m && m.o };
+        };
+        const topicName = () => {
+          const c = className().name;
+          if (tp.value !== NEW) return { name: tp.value };
+          const m = close(tpNew.value, topicsOf(c));
+          return m && m.exact ? { name: m.o } : { name: tpNew.value.trim(), isNew: true, near: m && m.o };
+        };
+        function fillTopics(keep) {
+          const c = className();
+          if (!c.name) { tp.innerHTML = opt("", "Choose a class first"); tp.value = ""; tpNew.hidden = true; return; }
+          const ts = c.isNew ? [] : topicsOf(c.name);
+          tp.innerHTML = opt("", "Choose a topic…") + ts.map(t => opt(t)).join("") + opt(NEW, "New topic…");
+          tp.value = keep && ts.includes(keep) ? keep : ts.length ? "" : NEW;
+          tpNew.hidden = tp.value !== NEW;
+        }
+        function fillTags() {
+          r("tags").innerHTML = tags.map((t, k) => `<span class="tag-chip">${esc(t)}<button type="button" data-k="${k}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join("");
+          const left = allTags().filter(t => !tags.includes(t));
+          tagSel.innerHTML = opt("", "Add a tag…") + left.map(t => opt(t)).join("") + opt(NEW, "New tag…");
+          tagSel.value = ""; tagNew.hidden = tagBtn.hidden = true;
+        }
+        function hint() {
+          const c = className(), t = topicName(), notes = [];
+          if (cls.value === NEW && c.name) notes.push(c.near ? `“${c.name}” is close to the existing class “${c.near}”. Pick it from the list if that's what you mean.` : `“${c.name}” will be a new class.`);
+          if (tp.value === NEW && t.name) notes.push(t.near ? `“${t.name}” is close to the existing topic “${t.near}”. Pick it from the list if that's what you mean.` : `“${t.name}” will be a new topic in ${c.name || "this class"}.`);
+          match.textContent = notes.join(" ");
+          match.className = "hint" + (notes.length ? " warn" : "");
+        }
+        function addTag(name) {
+          const v = name.trim(); if (!v) return;
+          const m = close(v, allTags());
+          const t = m && m.exact ? m.o : v;
+          if (!tags.some(x => nk(x) === nk(t))) tags.push(t);
+          fillTags();
+        }
+        cls.addEventListener("change", () => { clsNew.hidden = cls.value !== NEW; if (!clsNew.hidden) clsNew.focus(); fillTopics(); hint(); });
+        clsNew.addEventListener("input", () => { fillTopics(); hint(); });
+        tp.addEventListener("change", () => { tpNew.hidden = tp.value !== NEW; if (!tpNew.hidden) tpNew.focus(); hint(); });
+        tpNew.addEventListener("input", hint);
+        tagSel.addEventListener("change", () => {
+          if (tagSel.value === NEW) { tagNew.hidden = tagBtn.hidden = false; tagNew.value = ""; tagNew.focus(); }
+          else if (tagSel.value) addTag(tagSel.value);
+        });
+        tagBtn.addEventListener("click", () => addTag(tagNew.value));
+        tagNew.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addTag(tagNew.value); } });
+        r("tags").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) { tags.splice(+b.dataset.k, 1); fillTags(); } });
+        return {
+          set(subject, topic, extra) {
+            const cs = allClasses();
+            cls.innerHTML = opt("", "Choose a class…") + cs.map(c => opt(c)).join("") + opt(NEW, "New class…");
+            cls.value = cs.includes(subject) ? subject : ""; clsNew.hidden = true; clsNew.value = ""; tpNew.value = "";
+            fillTopics(topic); tags = [...(extra || [])]; fillTags(); hint();
+          },
+          get() {
+            const c = className(), t = topicName();
+            const pendingTag = !tagNew.hidden && tagNew.value.trim(); if (pendingTag) addTag(pendingTag);
+            const err = !c.name ? "Choose a class." : !t.name ? "Choose a topic." : "";
+            return { subject: c.name, newClass: c.isNew, topic: t.name, tags: [t.name, ...tags.filter(x => nk(x) !== nk(t.name))], err };
+          },
+        };
       }
+
+      async function api(payload) {
+        const r = await fetch("/.netlify/functions/edit-worksheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: sessionStorage.getItem("ml-teacher-pass") || $("ed-pass").value || "", ...payload }) });
+        const d = await r.json().catch(() => ({}));
+        if (d.needPassword) { sessionStorage.setItem("ml-need-pass", "1"); $("ed-pass-wrap").hidden = false; }
+        if (!r.ok) throw new Error(d.error || `Save failed (${r.status})`);
+        return d;
+      }
+      const refreshClasses = subject => {
+        if (!colors[subject]) colors[subject] = "#5B5BF7";
+        subjects = Object.keys(colors).filter(s => list.some(x => x.subject === s));
+        renderChips(); renderGrid();
+      };
+
+      // ---- ✎ edit ----
+      const edFields = makeFields($("ed-fields"));
       function openEditor() {
         const w = current_w; if (!w) return;
-        edT.value = w.title; edC.value = w.subject; edTp.value = w.topic; edAll.checked = false;
+        edT.value = w.title; edAll.checked = false;
+        edFields.set(w.subject, w.topic, w.tags);
         const n = list.filter(x => x.subject === w.subject && x.topic === w.topic).length;
         $("ed-all-wrap").hidden = n < 2;
-        $("ed-all-label").textContent = `Also move/rename the topic for the other ${n - 1} ${n - 1 === 1 ? "sheet" : "sheets"} in “${w.topic}”`;
-        $("ed-classes").innerHTML = allClasses().map(c => `<option value="${esc(c)}">`).join("");
+        $("ed-all-label").textContent = `If the topic changes, also move the other ${n - 1} ${n - 1 === 1 ? "sheet" : "sheets"} in “${w.topic}”`;
         $("ed-pass").value = sessionStorage.getItem("ml-teacher-pass") || "";
         $("ed-pass-wrap").hidden = !sessionStorage.getItem("ml-need-pass");
         edMsg.textContent = ""; edMsg.className = "hint";
-        refreshMatch();
         editor.showModal(); edT.focus();
       }
-      [edC, edTp].forEach(el => el.addEventListener("input", refreshMatch));
       $("viewer-edit").addEventListener("click", openEditor);
       $("ed-cancel").addEventListener("click", () => editor.close());
       $("editor-form").addEventListener("submit", async e => {
         e.preventDefault();
-        const w = current_w;
-        const cls = close(edC.value, allClasses()), tp = close(edTp.value, topicsOf(cls ? cls.o : edC.value.trim()));
-        const payload = {
-          file: w.file, title: edT.value.trim(),
-          subject: cls && cls.exact ? cls.o : edC.value.trim(),
-          topic: tp && tp.exact ? tp.o : edTp.value.trim(),
-          renameWholeTopic: edAll.checked, password: $("ed-pass").value,
-        };
-        if (!cls && !confirm(`Create a new class “${payload.subject}”?`)) return;
-        payload.allowNewClass = !cls;
+        const w = current_w, f = edFields.get();
+        if (f.err) { edMsg.className = "hint bad"; edMsg.textContent = f.err; return; }
+        if (f.newClass && !confirm(`Create a new class “${f.subject}”?`)) return;
+        const payload = { file: w.file, title: edT.value.trim(), subject: f.subject, tags: f.tags, renameWholeTopic: edAll.checked, allowNewClass: f.newClass, password: $("ed-pass").value };
         $("ed-save").disabled = true; edMsg.className = "hint"; edMsg.textContent = "Saving…";
         try {
-          const r = await fetch("/.netlify/functions/edit-worksheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-          const d = await r.json().catch(() => ({}));
-          if (d.needPassword) { sessionStorage.setItem("ml-need-pass", "1"); $("ed-pass-wrap").hidden = false; $("ed-pass").focus(); }
-          if (!r.ok) throw new Error(d.error || `Save failed (${r.status})`);
+          const d = await api(payload);
           sessionStorage.setItem("ml-teacher-pass", payload.password);
           const old = { subject: w.subject, topic: w.topic };
           w.title = d.entry.title;
           const moved = payload.renameWholeTopic ? list.filter(x => x.subject === old.subject && x.topic === old.topic) : [w];
-          moved.forEach(x => { x.subject = d.entry.subject; x.topic = d.entry.topic; x.meta = norm([x.title, x.subject, x.topic, x.level, x.kind, x.notes].filter(Boolean).join(" ")); });
+          moved.forEach(x => { x.subject = d.entry.subject; x.topic = d.entry.topic; });
+          if (d.entry.tags) w.tags = d.entry.tags; else delete w.tags;
+          moved.concat(w).forEach(x => { x.meta = metaOf(x); });
           $("viewer-title").textContent = w.title;
           $("viewer-sub").textContent = `${w.subject} · ${w.topic} · ${w.pages} ${w.pages === 1 ? "page" : "pages"}`;
-          if (!colors[w.subject]) colors[w.subject] = "#5B5BF7";
-          subjects = Object.keys(colors).filter(s => list.some(x => x.subject === s));
-          renderChips(); renderGrid();
+          showTags(w);
+          refreshClasses(w.subject);
           edMsg.className = "hint good";
-          edMsg.textContent = d.unchanged ? "Nothing changed." : "Saved. Students will see it in about a minute, after the site redeploys.";
+          edMsg.textContent = d.unchanged ? "Nothing changed." : d.warning ? d.warning : "Saved to pending edits. Students see it after you press Publish now.";
+          showPending(d);
           setTimeout(() => editor.open && editor.close(), 1600);
         } catch (err) {
           edMsg.className = "hint bad"; edMsg.textContent = err.message;
           if (/password/i.test(err.message)) sessionStorage.removeItem("ml-teacher-pass");
         } finally { $("ed-save").disabled = false; }
+      });
+
+      // ---- + Add worksheet: everything is done in the browser (page images, search words, answer-key pages left out),
+      // then the files go to the pending-edits batch like any other edit. ----
+      const adder = $("adder"), addMsg = $("add-msg"), addRead = $("add-read"), addPages = $("add-pages");
+      const addFields = makeFields($("add-fields"));
+      let libs = null, upload = null; // upload: { bytes, name, doc, texts[] }
+      async function loadLibs() {
+        if (!libs) {
+          const pdfjs = await import("../assets/vendor/pdf.min.mjs");
+          pdfjs.GlobalWorkerOptions.workerSrc = new URL("../assets/vendor/pdf.worker.min.mjs", location.href).href;
+          const { PDFDocument } = await import("../assets/vendor/pdf-lib.esm.min.js");
+          libs = { pdfjs, PDFDocument };
+        }
+        return libs;
+      }
+      const STOP = new Set(("the and for with that this are you your from each then what when which will into have has not but all any can its " +
+        "use show work name date period score pts points total page part answer answers").split(" "));
+      const wordsOf = text => { const out = [], seen = new Set(); for (let m of String(text).toLowerCase().match(/[a-z][a-z'\-]+/g) || []) { m = m.replace(/^['-]+|['-]+$/g, ""); if (m.length < 3 || STOP.has(m) || seen.has(m)) continue; seen.add(m); out.push(m); } return out; };
+      const KEY_RE = /answer\s*key|answer\s*sheet|\bsolutions\b|teacher\s*(copy|key|reference|edition)/i;
+      const guessKind = (name, text) => { const n = (name + " " + text.slice(0, 300)).toLowerCase(); return n.includes("project") ? "Project" : n.includes("review") ? "Review" : /\b(unit )?test\b|\bquiz\b|\bexam\b/.test(n) ? "Test" : "Worksheet"; };
+      const niceTitle = n => { let t = n.replace(/\.pdf$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim(); if (t === t.toLowerCase()) t = t.replace(/\b[a-z]/g, c => c.toUpperCase()); return t; };
+      function suggestFrom(words, kind) {
+        // closest existing sheet of the same sort (worksheet vs test/review/project) by shared words, like tools/add_worksheet.py
+        const sort = k => (k || "Worksheet") === "Worksheet";
+        const mine = new Set(words); let best = null, score = 0;
+        for (const w of list) {
+          if (sort(w.kind) !== sort(kind)) continue;
+          const theirs = new Set((fullText[w.file] || "").split(" ")); if (!theirs.size) continue;
+          let inter = 0; for (const x of mine) if (theirs.has(x)) inter++;
+          const sc = inter / Math.sqrt(mine.size * theirs.size || 1);
+          if (sc > score) { score = sc; best = w; }
+        }
+        return score >= 0.2 ? best : null;
+      }
+      async function canvasOf(page, longSide) {
+        const v1 = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: longSide / Math.max(v1.width, v1.height) });
+        const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: g, viewport: vp }).promise;
+        return c;
+      }
+      const jpeg = (c, q = .82) => new Promise(res => c.toBlob(res, "image/jpeg", q));
+      const b64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+
+      function openAdder() {
+        $("add-form").reset(); upload = null; addPages.innerHTML = ""; addRead.textContent = ""; addMsg.textContent = ""; addMsg.className = "hint";
+        addFields.set(current !== "All" ? current : "", "", []);
+        adder.showModal(); $("add-file").focus();
+      }
+      $("add-btn").addEventListener("click", openAdder);
+      $("add-cancel").addEventListener("click", () => adder.close());
+      $("add-file").addEventListener("change", async () => {
+        const f = $("add-file").files[0]; upload = null; addPages.innerHTML = "";
+        if (!f) return;
+        addRead.className = "hint"; addRead.textContent = "Reading the PDF…";
+        try {
+          const { pdfjs } = await loadLibs();
+          const bytes = new Uint8Array(await f.arrayBuffer());
+          const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
+          const texts = [];
+          let html = "";
+          for (let n = 1; n <= doc.numPages; n++) {
+            const page = await doc.getPage(n);
+            const t = (await page.getTextContent()).items.map(i => i.str).join(" ");
+            texts.push(t);
+            const key = KEY_RE.test(t);
+            const url = (await canvasOf(page, 220)).toDataURL("image/jpeg", .7);
+            html += `<label title="Page ${n}${key ? " looks like an answer key" : ""}"><input type="checkbox" data-n="${n}"${key ? "" : " checked"}><img src="${url}" alt="Page ${n}">Page ${n}${key ? " · key" : ""}</label>`;
+          }
+          addPages.innerHTML = html;
+          upload = { bytes, name: f.name, doc, texts };
+          const keys = texts.filter(t => KEY_RE.test(t)).length;
+          addRead.textContent = `${doc.numPages} ${doc.numPages === 1 ? "page" : "pages"}. Only checked pages are added.` + (keys ? ` ${keys} answer-key ${keys === 1 ? "page was" : "pages were"} unchecked so students never see ${keys === 1 ? "it" : "them"}.` : "") + (/answer|key/i.test(f.name) ? " The file name looks like an answer key, so check the pages." : "");
+          addRead.className = "hint" + (keys || /answer|key/i.test(f.name) ? " warn" : "");
+          if (!$("add-title").value) $("add-title").value = niceTitle(f.name);
+          $("add-kind").value = guessKind(f.name, texts.join(" "));
+          const like = suggestFrom(wordsOf(texts.join(" ")), $("add-kind").value);
+          const chosen = addFields.get();
+          if (like && !chosen.subject) { addFields.set(like.subject, like.topic, []); addRead.textContent += ` Class and topic were picked from the most similar sheet, “${like.title}”. Change them if they're wrong.`; }
+        } catch (err) { addRead.className = "hint bad"; addRead.textContent = "Couldn't read that PDF: " + err.message; }
+      });
+      $("add-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const say = (t, cls = "") => { addMsg.className = "hint" + (cls ? " " + cls : ""); addMsg.textContent = t; };
+        if (!upload) return say("Choose a PDF first.", "bad");
+        const keep = [...addPages.querySelectorAll("input:checked")].map(i => +i.dataset.n);
+        if (!keep.length) return say("Check at least one page to include.", "bad");
+        const title = $("add-title").value.trim(), kind = $("add-kind").value, f = addFields.get();
+        if (!title) return say("Give it a title.", "bad");
+        if (f.err) return say(f.err, "bad");
+        if (f.newClass && !confirm(`Create a new class “${f.subject}”?`)) return;
+        const btn = $("add-save"); btn.disabled = true;
+        try {
+          const { PDFDocument } = await loadLibs();
+          say("Preparing the student copy…");
+          let pdfBytes = upload.bytes;
+          if (keep.length !== upload.doc.numPages) {
+            const src = await PDFDocument.load(upload.bytes, { ignoreEncryption: true });
+            const out = await PDFDocument.create();
+            (await out.copyPages(src, keep.map(n => n - 1))).forEach(p => out.addPage(p));
+            pdfBytes = await out.save();
+          }
+          if (pdfBytes.length > 4.2e6) throw new Error("This PDF is over 4 MB, which is too big to upload here. Save a smaller copy (fewer images or lower quality) and try again.");
+          const pageBlobs = [];
+          let thumb = null;
+          for (const [k, n] of keep.entries()) {
+            say(`Making page previews (${k + 1} of ${keep.length})…`);
+            const c = await canvasOf(await upload.doc.getPage(n), 1100);
+            pageBlobs.push(await jpeg(c));
+            if (!k) { const s = Math.min(325 / c.width, 420 / c.height); const t = document.createElement("canvas"); t.width = Math.round(c.width * s); t.height = Math.round(c.height * s); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height); thumb = await jpeg(t, .8); }
+          }
+          const send = async (role, blob) => (await api({ action: "blob", role, data: await b64(blob) })).sha;
+          say("Uploading the PDF…");
+          const pdfSha = await send("pdf", new Blob([pdfBytes], { type: "application/pdf" }));
+          const pageShas = [];
+          for (const [k, bl] of pageBlobs.entries()) { say(`Uploading page ${k + 1} of ${pageBlobs.length}…`); pageShas.push(await send("jpg", bl)); }
+          const thumbSha = await send("jpg", thumb);
+          say("Adding it to the list…");
+          const text = [...wordsOf(title + " " + kind), ...wordsOf(keep.map(n => upload.texts[n - 1]).join(" "))].filter((x, i, a) => a.indexOf(x) === i).join(" ");
+          const d = await api({ action: "add", title, kind, subject: f.subject, tags: f.tags, allowNewClass: f.newClass, pdf: pdfSha, pages: pageShas, thumb: thumbSha, text });
+          // Show it right away from the local copies (the real files go live with Publish)
+          const w = { ...d.entry, i: list.length, pages: pageShas.length, body: norm(text),
+            local: { thumb: URL.createObjectURL(thumb), pages: pageBlobs.map(bl => URL.createObjectURL(bl)), pdf: URL.createObjectURL(new Blob([pdfBytes], { type: "application/pdf" })) } };
+          w.meta = metaOf(w); list.push(w);
+          refreshClasses(w.subject);
+          showPending(d);
+          say(d.warning || `Added to ${w.subject} › ${w.topic}. Students see it after you press Publish now.`, d.warning ? "warn" : "good");
+          setTimeout(() => { if (adder.open) adder.close(); openViewer(w); }, 1400);
+        } catch (err) { say(err.message, "bad"); }
+        finally { btn.disabled = false; }
+      });
+
+
+      // Pending (unpublished) edits banner: edits are batched on one branch and go live together, saving deploys.
+      const pendingBox = $("pending");
+      function showPending(st) {
+        if (!teacher || !st || st.pending === undefined) return;
+        pendingBox.hidden = !st.pending;
+        if (!st.pending) return;
+        $("pending-text").textContent = `${st.count ?? "Some"} ${st.count === 1 ? "edit is" : "edits are"} saved but not live yet.`;
+        $("pending-preview").href = st.previewUrl || st.prUrl || "#";
+      }
+      $("add-btn").hidden = !teacher;
+      if (teacher) fetch("/.netlify/functions/edit-worksheet").then(r => r.ok ? r.json() : null).then(showPending).catch(() => {});
+      $("pending-publish").addEventListener("click", async () => {
+        if (!confirm("Publish all saved edits to the live site now? This uses one deploy.")) return;
+        const b = $("pending-publish"); b.disabled = true; $("pending-text").textContent = "Publishing…";
+        try {
+          const r = await fetch("/.netlify/functions/edit-worksheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "publish", password: sessionStorage.getItem("ml-teacher-pass") || "" }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || `Publish failed (${r.status})`);
+          $("pending-text").textContent = "Published. The live site updates in about a minute.";
+          $("pending-preview").hidden = true; b.hidden = true;
+        } catch (err) { $("pending-text").textContent = err.message; b.disabled = false; }
       });
 
       const startQ = new URLSearchParams(location.search).get("q");
