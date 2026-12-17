@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meal-Prep Cost Engineer · Math-Labs</title>
+<meta name="description" content="Scale a recipe, shop for the best buys, find the real servings, check out with tax and see how much meal prep saves.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥡</text></svg>">
+<style>
+:root{
+  --bg:#fff8f0; --card:#ffffff; --ink:#1d2033; --muted:#646a82; --line:#ece6dc;
+  --brand:#ff6b35; --brand2:#ffb703; --teal:#0ea5a4; --blue:#3a86ff; --purple:#7b5cf5;
+  --good:#16a34a; --goodbg:#e6f7ec; --bad:#e5484d; --badbg:#fdecec; --warn:#b45309; --warnbg:#fff4dc;
+  --r:20px; --shadow:0 2px 4px rgba(40,30,10,.05),0 10px 28px rgba(40,30,10,.08);
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);font-size:17px;line-height:1.45}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--blue)}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,248,240,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .row{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.home{font-weight:800;text-decoration:none;color:var(--ink);white-space:nowrap}
+.apptitle{font-weight:800;color:var(--brand);white-space:nowrap}
+#prog{display:flex;gap:6px;flex:1;min-width:300px;justify-content:flex-end;flex-wrap:wrap}
+.pstep{display:flex;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px 5px 6px;font-weight:800;font-size:14px;cursor:pointer;color:var(--muted)}
+.pstep .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#f1ece4;font-size:13px}
+.pstep.done{border-color:#bfe8cd;color:var(--good)} .pstep.done .n{background:var(--good);color:#fff}
+.pstep.cur{border-color:var(--brand);color:var(--brand)} .pstep.cur .n{background:var(--brand);color:#fff}
+.pstep:disabled{opacity:.45;cursor:not-allowed}
+.pstep .lbl{white-space:nowrap}
+@media (max-width:900px){.pstep .lbl{display:none}.pstep{padding:5px}}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.foot{max-width:1180px;margin:0 auto;padding:4px 16px 30px;color:var(--muted);font-size:12px}
+h1{font-size:28px;margin:4px 0 6px;letter-spacing:-.01em}
+h2{font-size:21px;margin:0 0 8px}
+h3{font-size:18px;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 16px;font-size:16px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;border:1px solid var(--line)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.btn{border:0;border-radius:14px;padding:12px 20px;font-weight:800;cursor:pointer;background:var(--brand);color:#fff;font-size:17px;box-shadow:0 3px 0 rgba(0,0,0,.12);transition:transform .08s}
+.btn:active{transform:translateY(2px)}
+.btn.alt{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.teal{background:var(--teal)} .btn.blue{background:var(--blue)} .btn.small{padding:7px 12px;font-size:15px;border-radius:11px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800;background:#f1ece4;color:var(--muted)}
+.pill.good{background:var(--goodbg);color:var(--good)} .pill.bad{background:var(--badbg);color:var(--bad)} .pill.warn{background:var(--warnbg);color:var(--warn)}
+.how{background:#fff;border:2px dashed #ffd2bd;border-radius:16px;padding:10px 14px;margin:0 0 16px;font-size:16px}
+.how b{color:var(--brand)}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.8em;line-height:1;margin:0 1px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 2px 1px}
+.fr>span:last-child{padding:1px 2px 0}
+/* question widget */
+.q{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.q input{width:110px;padding:8px 10px;border:2px solid #d9d2c6;border-radius:12px;font-weight:700;font-size:17px;background:#fffdf9}
+.q input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(58,134,255,.2)}
+.q .chk{border:0;background:var(--blue);color:#fff;border-radius:11px;padding:8px 12px;font-weight:800;cursor:pointer}
+.q.ok{background:var(--goodbg);color:var(--good);border-radius:12px;padding:6px 10px;font-weight:800}
+.q.wrong input{border-color:var(--bad);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.fb{font-size:15px;margin-top:6px}
+.fb:empty{display:none}
+.fb .hint{background:var(--warnbg);border-radius:12px;padding:8px 12px;color:#7a4a05}
+.fb .ex{background:#eef4ff;border-radius:12px;padding:8px 12px;margin-top:6px;color:#1f3d7a}
+.fb .nudge{background:#f3efff;border-radius:12px;padding:8px 12px;color:#4b2ea8}
+.qrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.qlabel{font-weight:700}
+/* recipe cards */
+.rcard{cursor:pointer;transition:transform .15s,box-shadow .15s;border:3px solid transparent;display:flex;flex-direction:column}
+.rcard:hover{transform:translateY(-3px)}
+.rcard.sel{border-color:var(--brand)}
+.rcard svg{width:100%;height:130px;border-radius:14px}
+.rcard ul{margin:8px 0 12px;padding-left:18px;font-size:15px}
+.rcard .btn{margin-top:auto}
+/* calendar */
+.cal{display:grid;grid-template-columns:90px repeat(7,1fr);gap:6px;align-items:stretch}
+.cal .hd{font-weight:800;text-align:center;color:var(--muted);font-size:14px}
+.cal .rl{font-weight:800;display:flex;align-items:center;font-size:15px}
+.slot{border:2px dashed #d9d2c6;border-radius:14px;background:#fff;min-height:58px;cursor:pointer;font-size:24px;display:grid;place-items:center}
+.slot.on{border-style:solid;border-color:var(--teal);background:#e3faf8}
+.bigcount{font-size:40px;font-weight:900;color:var(--teal)}
+.plates{display:flex;flex-wrap:wrap;gap:4px;font-size:26px}
+/* kitchen */
+.ingcard{display:flex;gap:14px;align-items:center}
+.ingcard .viz{flex:0 0 96px}
+.ingcard .body{flex:1;min-width:0}
+.mult{font-size:19px;font-weight:700}
+/* store */
+.store{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}
+@media (max-width:900px){.store{grid-template-columns:1fr}}
+.aisles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.aisle{border:0;border-radius:14px 14px 4px 4px;padding:10px 16px;font-weight:800;cursor:pointer;color:#fff;opacity:.6}
+.aisle.cur{opacity:1;transform:translateY(-2px);box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.shelfwrap{background:linear-gradient(#fbf6ee,#f4ecdf);border-radius:18px;padding:14px;border:1px solid var(--line)}
+.aislesign{font-weight:900;font-size:20px;color:#fff;border-radius:12px;padding:8px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.shelf{margin-bottom:16px}
+.shelf .slabel{font-weight:800;font-size:15px;margin:0 0 6px 4px;display:flex;gap:8px;align-items:center}
+.shelf .prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;padding-bottom:10px;border-bottom:10px solid #c9a77c;border-radius:0 0 6px 6px}
+.prod{background:#fff;border-radius:14px;padding:10px;border:2px solid var(--line);display:flex;flex-direction:column;gap:4px;position:relative}
+.prod.ready{cursor:grab;border-color:#bfe8cd}
+.prod.incart{border-color:var(--brand);box-shadow:0 0 0 3px rgba(255,107,53,.18)}
+.prod.off{opacity:.55}
+.prod svg{height:86px;width:100%}
+.pname{font-weight:800;font-size:14px;line-height:1.2}
+.psize{font-size:13px;color:var(--muted)}
+.price{font-weight:900;font-size:20px}
+.tag{background:#fffbe6;border:2px solid #f2d36b;border-radius:10px;padding:6px;font-size:13px}
+.tag.lit{background:#e6f7ec;border-color:#6fcf97;box-shadow:0 0 12px rgba(22,163,74,.35)}
+.tag .q input{width:82px;font-size:15px;padding:5px 7px}
+.tag .q .chk{padding:5px 8px;font-size:13px}
+.tag .fb{font-size:13px}
+.checked{font-size:11px;color:var(--muted)}
+.trap{font-size:12px;background:var(--warnbg);color:#7a4a05;border-radius:8px;padding:4px 6px}
+.side{position:sticky;top:76px;display:flex;flex-direction:column;gap:12px}
+.list li{margin:4px 0;font-size:15px}
+.list .done{color:var(--good)}
+.cartzone{border:3px dashed #ffb38f;border-radius:18px;padding:12px;min-height:120px;background:#fff7f2;transition:background .15s}
+.cartzone.over{background:#ffe3d3}
+.cline{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f4e3d7;font-size:14px}
+.cline .nm{flex:1;min-width:0}
+.step{display:inline-flex;align-items:center;gap:4px}
+.step button{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:#fff;font-weight:900;cursor:pointer}
+.step b{min-width:22px;text-align:center}
+/* pantry */
+.meter{display:flex;flex-direction:column;gap:6px}
+.mrow{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:14px;font-weight:700}
+.mbar{height:20px;background:#f1ece4;border-radius:999px;overflow:hidden}
+.mbar>div{height:100%;background:var(--teal);border-radius:999px;transition:width .8s}
+.mrow.limit .mbar>div{background:var(--bad);box-shadow:0 0 14px var(--bad);animation:glow 1.2s infinite alternate}
+.mrow.limit{color:var(--bad)}
+@keyframes glow{to{opacity:.6}}
+.pkgbar{display:flex;height:26px;border-radius:8px;overflow:hidden;border:2px solid #d9d2c6;background:#fff;margin:6px 0}
+.pkgbar .pc{flex:1;border-right:1.5px solid #fff;background:#9ad9d6}
+.pkgbar .pc.used{background:var(--brand)}
+.pkgbar .solid{background:#9ad9d6;flex:1}
+/* receipt */
+.lane{display:grid;grid-template-columns:minmax(280px,420px) 1fr;gap:18px;align-items:start}
+@media (max-width:860px){.lane{grid-template-columns:1fr}}
+.receipt{background:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;padding:18px 16px 22px;border-radius:6px;box-shadow:var(--shadow);position:relative;
+  -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat, radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 11px repeat-x;
+          mask: linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat, radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 11px repeat-x}
+.receipt .rl{display:flex;justify-content:space-between;gap:10px;opacity:0;animation:print .35s forwards}
+.receipt .rl.sub{color:var(--muted);font-size:12px;margin-top:-2px}
+.receipt hr{border:0;border-top:1.5px dashed #bbb;margin:8px 0}
+@keyframes print{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.budget{height:26px;border-radius:999px;background:#f1ece4;position:relative;overflow:hidden}
+.budget>div{height:100%;border-radius:999px;transition:width 1s}
+/* worth it */
+.race{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.lanebar{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;font-weight:800;font-size:15px}
+.lanebar .tr{height:36px;background:#f1ece4;border-radius:10px;position:relative;overflow:hidden}
+.lanebar .tr>div{height:100%;border-radius:10px;width:0;transition:width 1.6s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-weight:900}
+.takeouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tko{border:3px solid var(--line);border-radius:16px;background:#fff;padding:10px;cursor:pointer;text-align:center;font-weight:800}
+.tko.sel{border-color:var(--purple);background:#f3efff}
+.tko .e{font-size:34px}
+.jarwrap{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}
+.shock{background:linear-gradient(135deg,#ff4d6d,#ff9f1c);color:#fff;border-radius:22px;padding:18px;box-shadow:var(--shadow);animation:pop .5s}
+.shock .card{color:var(--ink)}
+@keyframes pop{0%{transform:scale(.8);opacity:0}70%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+/* modal + toast */
+#modal{position:fixed;inset:0;background:rgba(20,15,5,.45);display:none;place-items:center;z-index:50;padding:16px}
+#modal.on{display:grid}
+#modal .card{max-width:460px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d2033;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+label.field{display:block;font-weight:800;margin:10px 0 4px}
+.field-in{padding:10px 12px;border:2px solid #d9d2c6;border-radius:12px;font-size:18px;width:100%;max-width:360px;background:#fffdf9}
+textarea.field-in{max-width:none;min-height:90px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.center{text-align:center}
+.sr{position:absolute;left:-9999px}
+/* summary */
+#summary h1{font-size:24px}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.sumgrid{grid-template-columns:1fr}}
+.sum table{border-collapse:collapse;width:100%;font-size:13px}
+.sum th,.sum td{border-bottom:1px solid #eee;padding:3px 5px;text-align:left;vertical-align:top}
+.sum th{background:#faf5ee}
+.sum .box{border:1px solid #e5ddd0;border-radius:12px;padding:10px}
+.sum h3{font-size:15px;margin:0 0 6px}
+.noprint{}
+@media print{
+  @page{margin:0.45in}
+  body{background:#fff;font-size:11px}
+  .top,.foot,.noprint,#toast,#modal{display:none!important}
+  main{padding:0;max-width:none}
+  .card{box-shadow:none;border:0;padding:0}
+  .sum .box{break-inside:avoid;padding:6px}
+  .sum table{font-size:10px}
+  .sum th,.sum td{padding:2px 4px}
+  #summary h1{font-size:18px;margin:0}
+  .sumgrid{grid-template-columns:1fr 1fr;gap:8px}
+  .fr{font-size:.85em}
+  .printnote{display:block!important}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="row">
+  <a class="home" href="../../index.html">🧪 Math-Labs</a>
+  <span class="apptitle">🥡 Meal-Prep Cost Engineer</span>
+  <nav id="prog" aria-label="Stations"></nav>
+</div></header>
+<main id="app" aria-live="polite"></main>
+<div class="foot" id="foot"></div>
+<div id="modal" role="dialog" aria-modal="true"></div>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Exact fraction math (no floating point in any answer check)
+   ===================================================================== */
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a || 1; }
+function F(n, d) { if (d === undefined) d = 1; if (d < 0) { n = -n; d = -d; } const g = gcd(n, d); return { n: n / g, d: d / g }; }
+const add = (a, b) => F(a.n * b.d + b.n * a.d, a.d * b.d);
+const sub = (a, b) => F(a.n * b.d - b.n * a.d, a.d * b.d);
+const mul = (a, b) => F(a.n * b.n, a.d * b.d);
+const div = (a, b) => F(a.n * b.d, a.d * b.n);
+const cmp = (a, b) => a.n * b.d - b.n * a.d;
+const eq = (a, b) => a.n === b.n && a.d === b.d;
+const floorF = a => Math.floor(a.n / a.d);
+const P10 = k => Math.pow(10, k);
+/* round a non-negative fraction half-up to k decimal places; returns integer m meaning m / 10^k */
+function rnd(f, k) { const s = P10(k); return Math.floor((2 * f.n * s + f.d) / (2 * f.d)); }
+/* money: integer cents. Round a fraction of cents half-up to whole cents. */
+const cents = f => rnd(f, 0);
+function money(c) { const neg = c < 0; c = Math.abs(c); const s = (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (neg ? '−$' : '$') + s; }
+function txt(f) { if (f.d === 1) return String(f.n); const w = Math.floor(f.n / f.d), r = f.n - w * f.d; return w ? w + ' ' + r + '/' + f.d : r + '/' + f.d; }
+function fh(f) { if (f.d === 1) return String(f.n); const w = Math.floor(f.n / f.d), r = f.n - w * f.d; const fr = '<span class="fr"><span>' + r + '</span><span>' + f.d + '</span></span>'; return w ? w + '&#8202;' + fr : fr; }
+function decTxt(f, k) { const m = rnd(f, k); return (m / P10(k)).toFixed(k); }
+function pctTxt(f) { return decTxt(f, 1).replace(/\.0$/, '') + '%'; }
+
+/* Parse a student's answer. Accepts 15/8, 1 7/8, 1-7/8, 1.875, $2.05, 81%, 9.7¢ */
+function parseIn(raw) {
+  let s = String(raw == null ? '' : raw).trim().replace(/\s+/g, ' ').replace(/,/g, '');
+  if (!s) return null;
+  let pct = false, cent = false;
+  s = s.replace(/^\$\s*/, '');
+  if (/%$/.test(s)) { pct = true; s = s.slice(0, -1).trim(); }
+  if (/¢$/.test(s)) { cent = true; s = s.slice(0, -1).trim(); }
+  let m, f, kind, places = 0, simp = true;
+  if ((m = s.match(/^(\d{1,6})\s*(?:\s|-|\+)\s*(\d{1,6})\s*\/\s*(\d{1,6})$/))) {
+    const w = +m[1], a = +m[2], b = +m[3]; if (!b) return null;
+    f = F(w * b + a, b); kind = 'mixed'; simp = a < b && gcd(a, b) === 1;
+  } else if ((m = s.match(/^(\d{1,7})\s*\/\s*(\d{1,7})$/))) {
+    const a = +m[1], b = +m[2]; if (!b) return null;
+    f = F(a, b); kind = 'frac'; simp = gcd(a, b) === 1 && b !== 1;
+  } else if ((m = s.match(/^(\d{0,7})(?:\.(\d{0,6}))?$/)) && (m[1] || m[2])) {
+    const ip = m[1] ? +m[1] : 0, fp = m[2] || ''; places = fp.length;
+    f = F(ip * P10(places) + (fp ? +fp : 0), P10(places)); kind = places ? 'dec' : 'int';
+  } else return null;
+  if (pct) { f = div(f, F(100)); places += 2; }
+  if (cent) { f = div(f, F(100)); places += 2; }
+  return { f, kind, places, simp, pct, cent };
+}
+/* Does a parsed value equal `exact`, either exactly or as a correct rounding to its own number of decimal places (>= minPlaces)? */
+function matches(p, exact, minPlaces) {
+  if (eq(p.f, exact)) return true;
+  if ((p.kind === 'dec' || p.kind === 'int' || p.pct || p.cent) && p.places >= minPlaces && p.places <= 7) {
+    const scaled = mul(p.f, F(P10(p.places)));
+    return scaled.d === 1 && rnd(exact, p.places) === scaled.n;
+  }
+  return false;
+}
+/* grade(kind, expected, raw) -> {ok} | {ok:false} | {nudge:"..."} (a nudge does not count as a try) */
+function grade(kind, exp, raw) {
+  const p = parseIn(raw);
+  if (!p) return { nudge: 'Type a number, like 15/8, 1 7/8 or 1.875' + (kind === 'money' ? ' (or $2.05)' : '') + '.' };
+  switch (kind) {
+    case 'frac':
+      if (p.pct && !matches(p, exp, 2)) return { ok: false };
+      return { ok: matches(p, exp, 2) };
+    case 'simp':
+      if (!eq(p.f, exp)) { if ((p.kind === 'dec') && matches(p, exp, 1)) return { nudge: 'Right value! This step is about fractions, so write it as a simplified fraction (like 5/2 or 2 1/2).' }; return { ok: false }; }
+      if (p.kind === 'dec' || p.pct || p.cent) return { nudge: 'Right value! Write it as a simplified fraction (like 5/2 or 2 1/2).' };
+      if (p.kind === 'int') return { ok: true };
+      if (!p.simp) return { nudge: 'That is equal, but not simplified yet. Divide the top and bottom by a common factor.' };
+      return { ok: true };
+    case 'money': {
+      if (p.pct) return { ok: false };
+      const v = mul(p.f, F(100));
+      if (v.d === 1 && v.n === exp) return { ok: true };
+      if (p.places > 2 && rnd(p.f, 2) === exp) return { nudge: 'So close! Round to the nearest cent (2 decimal places).' };
+      return { ok: false };
+    }
+    case 'unit': {
+      if (p.pct) return { ok: false };
+      if (eq(p.f, exp)) return { ok: true };
+      if (p.places >= 2 && p.places <= 4 && matches(p, exp, 2)) return { ok: true };
+      if (p.places < 2 && matches(p, exp, 0)) return { nudge: 'Almost. Give the unit price to the nearest cent (like $0.25), or to a tenth of a cent ($0.246).' };
+      if (p.places > 4 && rnd(p.f, 3) === rnd(exp, 3)) return { nudge: 'Round it: to the nearest cent ($0.25) or tenth of a cent ($0.246).' };
+      return { ok: false };
+    }
+    case 'int':
+      return { ok: p.f.d === 1 && p.f.n === exp.n && exp.d === 1 };
+    case 'serv': {
+      const fl = floorF(exp);
+      if (p.f.d === 1 && p.f.n === fl) return { ok: true };
+      if (exp.d !== 1 && matches(p, exp, 1)) return { nudge: 'Right division! But you can only serve whole portions. Round DOWN to a whole number of servings.' };
+      return { ok: false };
+    }
+    case 'pct': {
+      const v = p.f; // the number they typed, as a percent (a % sign is optional)
+      const pv = p.pct ? mul(p.f, F(100)) : v;
+      const pp = { f: pv, kind: p.kind, places: p.pct ? p.places - 2 : p.places, pct: false, cent: false };
+      if (matches(pp, exp, 0)) return { ok: true };
+      if (!p.pct && cmp(v, F(1)) < 0 && cmp(exp, F(1)) > 0 && matches({ f: mul(v, F(100)), kind: 'dec', places: Math.max(0, p.places - 2) }, exp, 0)) return { nudge: 'That is the decimal. Now write it as a percent (multiply by 100).' };
+      return { ok: false };
+    }
+  }
+  return { ok: false };
+}
+
+/* =====================================================================
+   Store data: Walmart.com prices (cents), each with the month checked.
+   size = package size in the shelf-tag unit; amt = package amount in the recipe unit.
+   ===================================================================== */
+const TAX = { rate: F(1, 100), label: '1%', note: 'Virginia sales tax on groceries (food for home consumption) is 1% statewide. Source: Virginia Tax, checked Dec 2026.' };
+const COUPON = F(10, 100);
+const AISLES = [
+  { id: 'produce', name: 'Produce', emoji: '🥬', color: '#2bb673' },
+  { id: 'meat', name: 'Meat & Poultry', emoji: '🥩', color: '#e5484d' },
+  { id: 'frozen', name: 'Frozen', emoji: '🧊', color: '#3a86ff' },
+  { id: 'pantry', name: 'Pantry', emoji: '🥫', color: '#f59e0b' },
+  { id: 'dairy', name: 'Dairy & Eggs', emoji: '🧀', color: '#7b5cf5' }
+];
+const GV = 'Great Value';
+function O(id, brand, name, sizeLabel, size, amt, price, checked, pkg, extra) { return Object.assign({ id, brand, name, sizeLabel, size, amt, price, checked, pkg }, extra || {}); }
+const ING = {
+  chicken: { name: 'Chicken breast', aisle: 'meat', unit: ['lb', 'lb'], tag: 'lb', emoji: '🍗',
+    opts: [O('c1', GV, 'Boneless Skinless Chicken Breasts (frozen)', '3 lb bag', F(3), F(3), 947, 'Sep 2026', 'bag'),
+           O('c2', GV, 'Boneless Skinless Chicken Breasts (frozen)', '5 lb bag', F(5), F(5), 1472, 'Sep 2026', 'bag'),
+           O('c3', GV, 'Boneless Skinless Chicken Breasts (frozen)', '8 lb bag', F(8), F(8), 2237, 'Sep 2026', 'bag')] },
+  broccoli: { name: 'Frozen broccoli', aisle: 'frozen', unit: ['lb', 'lb'], tag: 'oz', emoji: '🥦', conv: '16 oz = 1 lb',
+    opts: [O('b1', GV, 'Broccoli Florets, steamable', '12 oz bag', F(12), F(3, 4), 116, 'Oct 2026', 'bag'),
+           O('b2', GV, 'Broccoli Florets', '32 oz bag', F(32), F(2), 288, 'Oct 2026', 'bag'),
+           O('b3', 'Birds Eye', 'Steamfresh Broccoli Florets', '10.8 oz bag', F(54, 5), F(27, 40), 192, 'Oct 2026', 'bag')] },
+  rice: { name: 'White rice (dry)', aisle: 'pantry', unit: ['cup', 'cups'], tag: 'lb', emoji: '🍚', conv: '1 lb of dry rice ≈ 2 1/4 cups',
+    opts: [O('r1', GV, 'Long Grain Enriched Rice', '1 lb (16 oz) bag', F(1), F(9, 4), 92, 'Sep 2026', 'bag'),
+           O('r2', 'Mahatma', 'Extra Long Grain White Rice', '2 lb bag', F(2), F(9, 2), 288, 'Dec 2026', 'bag'),
+           O('r3', GV, 'Long Grain Enriched Rice', '5 lb bag', F(5), F(45, 4), 352, 'Oct 2026', 'bag')] },
+  teriyaki: { name: 'Teriyaki sauce', aisle: 'pantry', unit: ['cup', 'cups'], tag: 'fl oz', emoji: '🥢', conv: '1 cup = 8 fl oz',
+    opts: [O('t1', GV, 'Teriyaki Sauce', '15 fl oz bottle', F(15), F(15, 8), 278, 'Dec 2026', 'bottle'),
+           O('t2', 'Kikkoman', 'Teriyaki Marinade & Sauce', '15 fl oz bottle', F(15), F(15, 8), 418, 'Dec 2026', 'bottle')] },
+  cheddar: { name: 'Shredded cheddar', aisle: 'dairy', unit: ['cup', 'cups'], tag: 'oz', emoji: '🧀', conv: '1 oz shredded cheese ≈ 1/4 cup',
+    opts: [O('h1', GV, 'Mild Cheddar, finely shredded', '8 oz bag', F(8), F(2), 197, 'Sep 2026', 'bag'),
+           O('h2', GV, 'Mild Cheddar, finely shredded', '16 oz bag', F(16), F(4), 348, 'Sep 2026', 'bag'),
+           O('h3', GV, 'Mild Cheddar, finely shredded', '32 oz bag', F(32), F(8), 692, 'Sep 2026', 'bag')] },
+  garlic: { name: 'Garlic powder', aisle: 'pantry', unit: ['tsp', 'tsp'], tag: 'oz', emoji: '🧄', conv: '1 oz garlic powder ≈ 10 tsp',
+    opts: [O('g1', GV, 'Garlic Powder', '3.4 oz bottle', F(17, 5), F(34), 106, 'Dec 2026', 'shaker'),
+           O('g2', 'McCormick', 'Garlic Powder', '3.12 oz bottle', F(78, 25), F(156, 5), 323, 'Dec 2026', 'shaker'),
+           O('g3', 'McCormick', 'Garlic Powder', '8.75 oz bottle', F(35, 4), F(175, 2), 757, 'Dec 2026', 'shaker')] },
+  beef: { name: 'Ground beef 80/20', aisle: 'meat', unit: ['lb', 'lb'], tag: 'lb', emoji: '🥩',
+    opts: [O('m1', 'Walmart', '80/20 Ground Beef Chuck, fresh', '1 lb roll', F(1), F(1), 643, 'Dec 2026', 'roll'),
+           O('m2', 'Walmart', '80/20 Ground Beef Chuck, fresh', '2.25 lb tray', F(9, 4), F(9, 4), 1493, 'Dec 2026', 'tray'),
+           O('m3', 'Walmart', '80/20 Ground Beef Chuck, fresh', '3 lb roll', F(3), F(3), 1743, 'Dec 2026', 'roll')] },
+  tortillas: { name: 'Flour tortillas (taco size)', aisle: 'pantry', unit: ['tortilla', 'tortillas'], tag: 'tortilla', emoji: '🫓',
+    opts: [O('o1', GV, 'Soft Taco Flour Tortillas', '10 count', F(10), F(10), 198, 'Sep 2026', 'packet'),
+           O('o2', 'Mission', 'Super Soft Soft Taco Tortillas', '10 count', F(10), F(10), 278, 'Sep 2026', 'packet'),
+           O('o3', 'Mission', 'Super Soft Soft Taco Tortillas', '20 count', F(20), F(20), 498, 'Sep 2026', 'packet')] },
+  salsa: { name: 'Salsa', aisle: 'pantry', unit: ['cup', 'cups'], tag: 'oz', emoji: '🍅', conv: '1 cup ≈ 8 oz',
+    opts: [O('s1', GV, 'Medium Picante Sauce', '16 oz jar', F(16), F(2), 197, 'Dec 2026', 'jar'),
+           O('s2', 'Pace', 'Chunky Salsa, Medium', '16 oz jar', F(16), F(2), 317, 'Dec 2026', 'jar'),
+           O('s3', 'Pace', 'Chunky Salsa, Medium', '64 oz jug', F(64), F(8), 798, 'Dec 2026', 'jug', { trap: 'That is 8 cups of salsa. Taco night uses about 1–2 cups.' })] },
+  taco: { name: 'Taco seasoning', aisle: 'pantry', unit: ['oz', 'oz'], tag: 'oz', emoji: '🌶️',
+    opts: [O('x1', GV, 'Taco Seasoning Mix', '1 oz packet', F(1), F(1), 50, 'Oct 2026', 'packet'),
+           O('x2', 'Old El Paso', 'Taco Seasoning Mix', '1 oz packet', F(1), F(1), 97, 'Oct 2026', 'packet'),
+           O('x3', 'Ortega', 'Original Taco Seasoning', '24 oz tub', F(24), F(24), 728, 'Oct 2026', 'tub', { trap: '24 oz is enough for about 30 batches of tacos.' })] },
+  lettuce: { name: 'Shredded lettuce', aisle: 'produce', unit: ['cup', 'cups'], tag: 'oz', emoji: '🥬', conv: 'an 8 oz bag ≈ 4 cups shredded',
+    opts: [O('l1', 'Marketside', 'Shredded Iceberg Lettuce', '8 oz bag', F(8), F(4), 246, 'Dec 2026', 'bag'),
+           O('l2', 'Marketside', 'Shredded Iceberg Lettuce', '16 oz bag', F(16), F(8), 397, 'Dec 2026', 'bag', { trap: 'Fresh! Bagged lettuce wilts a few days after you open it.' })] },
+  penne: { name: 'Penne pasta (dry)', aisle: 'pantry', unit: ['lb', 'lb'], tag: 'lb', emoji: '🍝', conv: '16 oz = 1 lb',
+    opts: [O('p1', GV, 'Penne Pasta', '16 oz (1 lb) box', F(1), F(1), 124, 'Sep 2026', 'box'),
+           O('p2', 'Barilla', 'Penne Pasta', '16 oz (1 lb) box', F(1), F(1), 188, 'Sep 2026', 'box')] },
+  marinara: { name: 'Pasta sauce', aisle: 'pantry', unit: ['cup', 'cups'], tag: 'oz', emoji: '🥫', conv: '1 cup ≈ 8 oz',
+    opts: [O('n1', GV, 'Traditional Pasta Sauce', '24 oz jar', F(24), F(3), 214, 'Oct 2026', 'jar'),
+           O('n2', 'Prego', 'Traditional Pasta Sauce (sale price)', '24 oz jar', F(24), F(3), 200, 'Oct 2026', 'jar'),
+           O('n3', 'Ragú', 'Old World Style Traditional', '66 oz jar', F(66), F(33, 4), 497, 'Oct 2026', 'jug')] },
+  mozzarella: { name: 'Shredded mozzarella', aisle: 'dairy', unit: ['cup', 'cups'], tag: 'oz', emoji: '🧀', conv: '1 oz shredded cheese ≈ 1/4 cup',
+    opts: [O('z1', GV, 'Low-Moisture Part-Skim Mozzarella', '8 oz bag', F(8), F(2), 197, 'Dec 2026', 'bag'),
+           O('z2', GV, 'Low-Moisture Part-Skim Mozzarella', '16 oz bag', F(16), F(4), 382, 'Dec 2026', 'bag'),
+           O('z3', 'Kraft', 'Mozzarella Shredded Cheese', '8 oz bag', F(8), F(2), 298, 'Dec 2026', 'bag')] },
+  parmesan: { name: 'Grated parmesan', aisle: 'pantry', unit: ['cup', 'cups'], tag: 'oz', emoji: '🧀', conv: '1 oz grated parmesan ≈ 1/3 cup',
+    opts: [O('q1', GV, 'Grated Parmesan Cheese (sale price)', '8 oz shaker', F(8), F(8, 3), 300, 'Dec 2026', 'shaker'),
+           O('q2', GV, 'Grated Parmesan Cheese', '16 oz bottle', F(16), F(16, 3), 548, 'Dec 2026', 'shaker')] },
+  onion: { name: 'Yellow onion', aisle: 'produce', unit: ['onion', 'onions'], tag: 'onion', emoji: '🧅', conv: 'a 3 lb bag holds about 6 onions',
+    opts: [O('u1', 'Fresh', 'Yellow Onion, each (est. price, sold by weight)', '1 onion', F(1), F(1), 75, 'Dec 2026', 'onion'),
+           O('u2', 'Fresh', 'Yellow Onions', '3 lb bag (about 6)', F(6), F(6), 314, 'Dec 2026', 'mesh')] },
+  veg: { name: 'Frozen mixed vegetables', aisle: 'frozen', unit: ['lb', 'lb'], tag: 'oz', emoji: '🥕', conv: '16 oz = 1 lb',
+    opts: [O('v1', GV, 'Mixed Vegetables, steamable', '12 oz bag', F(12), F(3, 4), 98, 'Dec 2026', 'bag'),
+           O('v2', GV, 'Mixed Vegetables', '32 oz bag', F(32), F(2), 258, 'Dec 2026', 'bag'),
+           O('v3', 'Birds Eye', 'Steamfresh Mixed Vegetables (sale price)', '10 oz bag', F(10), F(5, 8), 100, 'Dec 2026', 'bag')] },
+  eggs: { name: 'Large eggs', aisle: 'dairy', unit: ['egg', 'eggs'], tag: 'egg', emoji: '🥚',
+    opts: [O('e1', GV, 'Large White Eggs', '12 count', F(12), F(12), 167, 'Sep 2026', 'carton'),
+           O('e2', GV, 'Large White Eggs', '18 count', F(18), F(18), 247, 'Sep 2026', 'carton'),
+           O('e3', GV, 'Large White Eggs', '60 count', F(60), F(60), 812, 'Sep 2026', 'carton', { trap: '60 eggs! Way more than one week of fried rice needs.' })] },
+  soy: { name: 'Soy sauce', aisle: 'pantry', unit: ['cup', 'cups'], tag: 'fl oz', emoji: '🍶', conv: '1 cup = 8 fl oz',
+    opts: [O('y1', GV, 'Soy Sauce', '15 fl oz bottle', F(15), F(15, 8), 182, 'Dec 2026', 'bottle'),
+           O('y2', 'Kikkoman', 'Soy Sauce', '10 fl oz bottle', F(10), F(5, 4), 327, 'Dec 2026', 'bottle'),
+           O('y3', 'Kikkoman', 'Soy Sauce', '15 fl oz bottle', F(15), F(15, 8), 412, 'Dec 2026', 'bottle')] }
+};
+const OPT = {}; Object.keys(ING).forEach(k => ING[k].opts.forEach(o => { o.ing = k; OPT[o.id] = o; }));
+
+const RECIPES = [
+  { id: 'bowls', name: 'Chicken & Rice Bowls', art: 'bowl', items: [['chicken', F(1)], ['broccoli', F(3, 4)], ['rice', F(3, 2)], ['teriyaki', F(1, 2)], ['cheddar', F(1, 2)], ['garlic', F(3, 2)]] },
+  { id: 'tacos', name: 'Beef Tacos', art: 'taco', items: [['beef', F(1)], ['tortillas', F(8)], ['cheddar', F(3, 4)], ['salsa', F(1, 2)], ['taco', F(3, 4)], ['lettuce', F(3, 2)]] },
+  { id: 'pasta', name: 'Pasta Bake', art: 'pasta', items: [['penne', F(1, 2)], ['marinara', F(3, 2)], ['beef', F(1, 2)], ['mozzarella', F(3, 4)], ['parmesan', F(1, 4)], ['onion', F(1, 2)]] },
+  { id: 'friedrice', name: 'Veggie Fried Rice', art: 'fried', items: [['rice', F(3, 2)], ['veg', F(3, 4)], ['broccoli', F(1, 2)], ['eggs', F(4)], ['soy', F(1, 4)], ['garlic', F(1, 2)]] }
+];
+const SERVES = 4;
+const TAKEOUT = [
+  { id: 'bowl', name: 'Burrito bowl', e: '🌯', price: 1100 },
+  { id: 'teri', name: 'Teriyaki chicken bowl', e: '🍱', price: 1050 },
+  { id: 'tacos', name: 'Taco combo (3 tacos)', e: '🌮', price: 975 },
+  { id: 'pasta', name: 'Baked pasta plate', e: '🍝', price: 1225 },
+  { id: 'fr', name: 'Fried rice combo', e: '🥡', price: 925 },
+  { id: 'burger', name: 'Burger & fries', e: '🍔', price: 1040 }
+];
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/* =====================================================================
+   State + storage (works even if storage is blocked)
+   ===================================================================== */
+const KEY = 'mathlabs:meal-prep:v1';
+function fresh() { return { name: '', budget: 3000, recipe: null, slots: [], ans: {}, cart: {}, cartOK: false, written: '', takeout: null, mpw: 5, screen: 'welcome', aisle: 'produce' }; }
+let S = fresh();
+let storageOK = true;
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { storageOK = false; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOK = false; } }
+
+/* ---------- derived values ---------- */
+const recipe = () => RECIPES.find(r => r.id === S.recipe);
+const plan = () => S.slots.length;
+const scale = () => F(plan(), SERVES);
+const uname = (ing, f) => { const u = ING[ing].unit; return (f && f.d === 1 && f.n === 1) ? u[0] : u[1]; };
+const uFrac = (ing, f) => { const u = ING[ing].unit; return (cmp(f, F(1)) <= 0) ? u[0] : u[1]; };
+function need(ing) { const it = recipe().items.find(i => i[0] === ing); return mul(it[1], scale()); }
+function recAmt(ing) { return recipe().items.find(i => i[0] === ing)[1]; }
+const perServ = ing => div(recAmt(ing), F(SERVES));
+function bought(ing) { const c = S.cart[ing]; if (!c) return F(0); return mul(OPT[c.opt].amt, F(c.qty)); }
+const servingsOf = ing => floorF(div(bought(ing), perServ(ing)));
+function unitPrice(o) { return div(F(o.price, 100), o.size); }
+function cheapest(ing) { const os = ING[ing].opts.filter(o => o.price != null); return os.reduce((a, b) => cmp(unitPrice(b), unitPrice(a)) < 0 ? b : a); }
+function lines() { return recipe().items.map(([ing]) => { const c = S.cart[ing]; const o = OPT[c.opt]; return { ing, o, qty: c.qty, total: o.price * c.qty }; }); }
+const subtotal = () => lines().reduce((s, l) => s + l.total, 0);
+function topLine() { return lines().reduce((a, b) => b.total > a.total ? b : a); }
+const couponAmt = () => cents(mul(F(topLine().total), COUPON));
+const taxAmt = (sub, cp) => cents(mul(F(sub - cp), TAX.rate));
+const totalAmt = () => { const s = subtotal(), c = couponAmt(); return s - c + taxAmt(s, c); };
+const realServings = () => Math.min.apply(null, recipe().items.map(([ing]) => servingsOf(ing)));
+const limiting = () => { const r = realServings(); return recipe().items.map(i => i[0]).find(ing => servingsOf(ing) === r); };
+const cps = () => cents(F(totalAmt(), realServings()));
+const takeout = () => TAKEOUT.find(t => t.id === S.takeout);
+const savePer = () => takeout().price - cps();
+const pctSaved = () => div(F(savePer() * 100), F(takeout().price));
+const weekly = () => savePer() * S.mpw;
+const yearly = () => weekly() * 52;
+function shock() {
+  const tl = topLine(); const newPrice = cents(mul(F(tl.o.price), F(5, 4)));
+  const newLine = newPrice * tl.qty; const s2 = subtotal() - tl.total + newLine; const c2 = cents(mul(F(newLine), COUPON));
+  const t2 = s2 - c2 + taxAmt(s2, c2); const cps2 = cents(F(t2, realServings()));
+  return { tl, newPrice, newLine, sub: s2, coupon: c2, tax: taxAmt(s2, c2), total: t2, cps: cps2, pct: div(F((cps2 - cps()) * 100), F(cps())) };
+}
+
+/* =====================================================================
+   Questions
+   ===================================================================== */
+const EX = {
+  simp: 'Worked example (different numbers): you need 6 servings and the recipe serves 4. 6/4: both 6 and 4 divide by 2, so 6/4 = 3/2 (that is 1 1/2).',
+  mul: 'Worked example: 2/3 cup × 9/4 = (2 × 9)/(3 × 4) = 18/12 = 3/2 = 1 1/2 cups. A mixed number like 1 1/3 becomes 4/3 first.',
+  unit: 'Worked example: a 3 lb bag costs $4.50, so $4.50 ÷ 3 = $1.50 per lb. A 12 oz bag for $1.80: 1.80 ÷ 12 = $0.15 per oz. Divide price by size, same units as the tag.',
+  per: 'Worked example: a recipe for 4 uses 1 1/3 cups. 4/3 ÷ 4 = 4/3 × 1/4 = 4/12 = 1/3 cup per serving.',
+  serv: 'Worked example: you have 2 1/4 lb and each serving is 3/8 lb. 9/4 ÷ 3/8 = 9/4 × 8/3 = 72/12 = 6 servings. If the answer had been 6 1/2, you would round down to 6.',
+  used: 'Worked example: the recipe needs 1 1/2 lb and you bought 2 lb. 1 1/2 ÷ 2 = 3/2 × 1/2 = 3/4, so you use 3/4 of what you bought.',
+  left: 'Worked example: you bought 2 lb and use 1 1/2 lb. 2 − 1 1/2 = 1/2 lb left over.',
+  sub: 'Worked example: $3.20 + $2.75 + $6.00 = $11.95. Line up the decimal points and add every line.',
+  coupon: 'Worked example: 10% off a $7.40 item. 10% = 0.10, and 0.10 × 7.40 = $0.74.',
+  tax: 'Worked example: 1% tax on $18.60. 1% = 0.01, and 0.01 × 18.60 = $0.186, which rounds to $0.19.',
+  total: 'Worked example: subtotal $18.60, coupon −$0.74, tax $0.18. 18.60 − 0.74 + 0.18 = $18.04.',
+  cps: 'Worked example: $18.04 for 8 servings. 18.04 ÷ 8 = 2.255, which rounds up to $2.26.',
+  save: 'Worked example: takeout costs $9.50 and homemade costs $2.26. 9.50 − 2.26 = $7.24 saved per meal.',
+  pct: 'Worked example: you save $7.24 out of $9.50. 7.24 ÷ 9.50 = 0.762, and 0.762 × 100 = 76.2%, about 76%.',
+  weekly: 'Worked example: $7.24 saved per meal × 4 meals a week = $28.96 per week.',
+  yearly: 'Worked example: $28.96 per week × 52 weeks = $1,505.92 per year.',
+  newp: 'Worked example: a $4.00 item goes up 25%. 25% of 4.00 is 1.00, so the new price is $5.00 (or 4.00 × 1.25 = 5.00).',
+  newt: 'Worked example: 2 packages at $4.00 become 2 at $5.00, so that line goes from $8.00 to $10.00 and the subtotal goes up $2.00. Then redo the 10% coupon on the new line, then the tax, then the total.',
+  pctup: 'Worked example: cost per serving goes from $2.00 to $2.30. (2.30 − 2.00) ÷ 2.00 = 0.15 = 15%.'
+};
+let QREG = {};
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+/* q(id, kind, expected, {hint, ex, pre, post, show, w}) */
+function q(id, kind, exp, o) {
+  o = o || {};
+  QREG[id] = { kind, exp, hint: o.hint, ex: o.ex };
+  const a = S.ans[id] || {};
+  if (a.ok) return '<span class="q ok" data-done="' + id + '">' + (o.pre || '') + esc(a.val) + (o.post ? ' ' + o.post : '') + ' ✓</span>';
+  let fb = '';
+  if (a.nudge) fb += '<div class="nudge">' + esc(a.nudge) + '</div>';
+  else if (a.tries) { fb += '<div class="hint">Not yet (try ' + a.tries + '). ' + (o.hint || '') + '</div>'; if (a.tries >= 3 && o.ex) fb += '<div class="ex">📘 ' + esc(EX[o.ex]) + '</div>'; }
+  return '<span class="qwrap"><span class="q' + (a.justWrong ? ' wrong' : '') + '" data-q="' + id + '">' + (o.pre || '') +
+    '<input type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-label="' + esc(o.aria || 'answer') + '" value="' + esc(a.draft || '') + '" placeholder="' + esc(o.ph || '?') + '"' + (o.w ? ' style="width:' + o.w + 'px"' : '') + '>' + (o.post || '') +
+    '<button class="chk" type="button">Check</button></span><div class="fb">' + fb + '</div></span>';
+}
+const ok = id => !!(S.ans[id] && S.ans[id].ok);
+function check(id, raw) {
+  const R = QREG[id]; if (!R) return;
+  const a = S.ans[id] || (S.ans[id] = { tries: 0 });
+  a.draft = raw; a.nudge = null; a.justWrong = false;
+  const g = grade(R.kind, R.exp, raw);
+  if (g.nudge) { a.nudge = g.nudge; }
+  else if (g.ok) { a.ok = true; a.val = String(raw).trim(); a.at = a.tries || 0; delete a.draft; }
+  else { a.tries = (a.tries || 0) + 1; a.justWrong = true; }
+  save(); render(id);
+  if (a.ok && onCorrect[id.split(':').slice(0, 2).join(':')]) onCorrect[id.split(':').slice(0, 2).join(':')](id);
+}
+const onCorrect = {};
+function clearAns(pred) { Object.keys(S.ans).forEach(k => { if (pred(k)) delete S.ans[k]; }); }
+function resetFrom(st) {
+  clearAns(k => { const n = +k.slice(1, 2); return n >= st && k.indexOf('s3:tag:') !== 0; });
+  if (st <= 3) { S.cart = {}; S.cartOK = false; }
+}
+
+/* =====================================================================
+   Navigation
+   ===================================================================== */
+const STATIONS = [
+  { n: 1, name: 'Pick a recipe', e: '📖', first: () => S.name ? 'pick' : 'welcome', screens: ['welcome', 'pick'] },
+  { n: 2, name: 'Kitchen', e: '🥣', first: () => 'cal', screens: ['cal', 'factor', 'amounts'] },
+  { n: 3, name: 'Supermarket', e: '🛒', first: () => 'store', screens: ['store'] },
+  { n: 4, name: 'Pantry', e: '🧺', first: () => 'serv', screens: ['serv', 'left'] },
+  { n: 5, name: 'Checkout', e: '🧾', first: () => 'checkout', screens: ['checkout'] },
+  { n: 6, name: 'Worth it?', e: '💰', first: () => 'cps', screens: ['cps', 'jar', 'shock'] },
+  { n: 7, name: 'Finish', e: '🏁', first: () => 'finish', screens: ['finish'] }
+];
+const stationOf = scr => STATIONS.find(s => s.screens.includes(scr)).n;
+function tagsDone(ing) { return ING[ing].opts.every(o => ok('s3:tag:' + o.id)); }
+function covers(ing) { return !!S.cart[ing] && cmp(bought(ing), need(ing)) >= 0; }
+const DONE = {
+  1: () => !!(S.name.trim() && S.recipe),
+  2: () => plan() >= 6 && ok('s2:factor') && recipe().items.every(([i]) => ok('s2:amt:' + i)),
+  3: () => recipe().items.every(([i]) => tagsDone(i) && covers(i)) && S.cartOK && S.written.trim().length >= 15,
+  4: () => recipe().items.every(([i]) => ['per', 'serv', 'used', 'left'].every(k => ok('s4:' + k + ':' + i))) && realServings() >= plan(),
+  5: () => ['sub', 'coupon', 'tax', 'total'].every(k => ok('s5:' + k)),
+  6: () => !!S.takeout && ['cps', 'save', 'pct', 'weekly', 'yearly', 'newp', 'newt', 'newcps', 'pctup'].every(k => ok('s6:' + k))
+};
+function unlocked(n) { for (let k = 1; k < n; k++) if (!DONE[k]()) return false; return true; }
+function go(scr) { S.screen = scr; save(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function progress() {
+  const cur = stationOf(S.screen);
+  document.getElementById('prog').innerHTML = STATIONS.map(s => {
+    const un = unlocked(s.n), dn = s.n < 7 && un && DONE[s.n]();
+    return '<button class="pstep' + (s.n === cur ? ' cur' : dn ? ' done' : '') + '" data-st="' + s.n + '"' + (un ? '' : ' disabled') + ' title="' + s.name + '"><span class="n">' + (dn && s.n !== cur ? '✓' : s.n === 7 ? '🏁' : s.n) + '</span><span class="lbl">' + s.name + '</span></button>';
+  }).join('');
+}
+
+/* =====================================================================
+   Illustrations (simple SVG, no images or logos)
+   ===================================================================== */
+function artSVG(kind) {
+  const bg = { bowl: '#ffe8d6', taco: '#fff3c4', pasta: '#ffe0e0', fried: '#e6f7ec' }[kind];
+  let g = '';
+  if (kind === 'bowl') g = '<ellipse cx="150" cy="78" rx="92" ry="22" fill="#fff"/><path d="M58 78 Q150 170 242 78Z" fill="#3a86ff"/>' + [80, 110, 140].map(x => '<circle cx="' + x + '" cy="72" r="13" fill="#2bb673"/>').join('') + '<rect x="160" y="62" width="40" height="16" rx="6" fill="#d98c4a"/><rect x="200" y="66" width="26" height="14" rx="6" fill="#c97a39"/>' + [95, 125, 175, 205].map(x => '<circle cx="' + x + '" cy="84" r="4" fill="#fff8e7"/>').join('') + '<path d="M170 58 l14 -4 l6 10" stroke="#ffb703" stroke-width="5" fill="none"/>';
+  if (kind === 'taco') g = [70, 150, 230].map(x => '<path d="M' + (x - 55) + ' 110 A55 55 0 0 1 ' + (x + 55) + ' 110Z" fill="#f4b740"/><path d="M' + (x - 44) + ' 96 q44 -40 88 0" stroke="#2bb673" stroke-width="10" fill="none"/><circle cx="' + (x - 14) + '" cy="88" r="7" fill="#e5484d"/><circle cx="' + (x + 14) + '" cy="86" r="6" fill="#8b4513"/><path d="M' + (x - 20) + ' 80 l40 0" stroke="#ffd166" stroke-width="5"/>').join('');
+  if (kind === 'pasta') g = '<rect x="50" y="50" width="200" height="72" rx="16" fill="#9b5de5"/><rect x="60" y="44" width="180" height="56" rx="12" fill="#e63946"/>' + [[80, 60], [120, 72], [160, 58], [200, 70], [100, 86], [180, 88]].map(p => '<rect x="' + p[0] + '" y="' + p[1] + '" width="26" height="10" rx="4" fill="#ffd166" transform="rotate(-20 ' + p[0] + ' ' + p[1] + ')"/>').join('') + [90, 140, 190, 215].map(x => '<circle cx="' + x + '" cy="66" r="8" fill="#fff6d6" opacity=".9"/>').join('');
+  if (kind === 'fried') g = '<path d="M58 70 Q150 170 242 70Z" fill="#e5484d"/><ellipse cx="150" cy="70" rx="92" ry="20" fill="#fbe7b5"/>' + [[90, 66, '#2bb673'], [120, 74, '#ff8c42'], [160, 64, '#2bb673'], [190, 72, '#ff8c42'], [210, 66, '#2bb673'], [140, 60, '#ffd166'], [110, 60, '#ffd166']].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" fill="' + p[2] + '"/>').join('') + '<path d="M200 30 L235 66 M214 26 L245 62" stroke="#8b5a2b" stroke-width="5" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 300 140" role="img" aria-label="' + kind + ' illustration"><rect width="300" height="140" rx="16" fill="' + bg + '"/>' + g + '</svg>';
+}
+const BRANDCOL = { 'Great Value': '#1f6fd6', 'Birds Eye': '#2a9d8f', 'Mahatma': '#c1121f', 'Kikkoman': '#b5172b', 'McCormick': '#d62828', 'Walmart': '#e5484d', 'Mission': '#1d4e89', 'Pace': '#d00000', 'Old El Paso': '#e85d04', 'Ortega': '#bc4b51', 'Marketside': '#2b9348', 'Barilla': '#1450a3', 'Prego': '#9d0208', 'Ragú': '#6a040f', 'Kraft': '#0b4f9c', 'Fresh': '#b08968' };
+function pkgSVG(o) {
+  const c = BRANDCOL[o.brand] || '#666', em = ING[o.ing].emoji, sz = o.sizeLabel.split(' ')[0] + ' ' + (o.sizeLabel.split(' ')[1] || '');
+  const label = '<text x="50" y="57" text-anchor="middle" font-size="24">' + em + '</text>';
+  const bt = (y) => '<text x="50" y="' + y + '" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">' + esc(o.brand) + '</text>';
+  const st = (y, fill) => '<text x="50" y="' + y + '" text-anchor="middle" font-size="8" font-weight="700" fill="' + (fill || '#fff') + '">' + esc(sz) + '</text>';
+  let s = '';
+  switch (o.pkg) {
+    case 'bag': s = '<path d="M22 12 h56 l6 78 h-68z" fill="' + c + '"/><rect x="22" y="8" width="56" height="8" rx="2" fill="#0002"/>' + bt(28) + '<circle cx="50" cy="52" r="17" fill="#fff"/>' + label + st(84); break;
+    case 'box': s = '<rect x="24" y="8" width="52" height="84" rx="4" fill="' + c + '"/>' + bt(24) + '<circle cx="50" cy="52" r="17" fill="#fff"/>' + label + st(84); break;
+    case 'jar': s = '<rect x="30" y="8" width="40" height="12" rx="3" fill="#555"/><rect x="24" y="20" width="52" height="72" rx="10" fill="#c0392b"/><rect x="26" y="34" width="48" height="38" rx="4" fill="' + c + '"/>' + bt(46) + '<text x="50" y="66" text-anchor="middle" font-size="16">' + em + '</text>' + st(86); break;
+    case 'jug': s = '<rect x="38" y="4" width="24" height="12" rx="3" fill="#555"/><path d="M20 26 q30 -16 60 0 v62 q0 6 -6 6 h-48 q-6 0 -6 -6z" fill="#c0392b"/><rect x="22" y="38" width="56" height="34" rx="4" fill="' + c + '"/>' + bt(50) + '<text x="50" y="68" text-anchor="middle" font-size="14">' + em + '</text>' + st(88); break;
+    case 'bottle': s = '<rect x="42" y="4" width="16" height="12" rx="3" fill="#333"/><path d="M40 16 h20 l10 20 v54 q0 4 -4 4 h-32 q-4 0 -4 -4 v-54z" fill="#3b1f0e"/><rect x="31" y="44" width="38" height="34" rx="4" fill="' + c + '"/>' + bt(56) + '<text x="50" y="73" text-anchor="middle" font-size="13">' + em + '</text>' + st(90, '#fff'); break;
+    case 'shaker': s = '<rect x="32" y="6" width="36" height="14" rx="4" fill="#fff" stroke="#999"/><rect x="30" y="18" width="40" height="74" rx="8" fill="' + c + '"/>' + bt(34) + '<circle cx="50" cy="56" r="14" fill="#fff"/><text x="50" y="62" text-anchor="middle" font-size="18">' + em + '</text>' + st(86); break;
+    case 'roll': s = '<rect x="10" y="34" width="80" height="34" rx="17" fill="#e07a7a"/><rect x="34" y="34" width="32" height="34" fill="' + c + '"/>' + '<text x="50" y="49" text-anchor="middle" font-size="7" font-weight="800" fill="#fff">80/20</text><text x="50" y="61" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">' + esc(sz) + '</text>'; break;
+    case 'tray': s = '<rect x="8" y="36" width="84" height="40" rx="8" fill="#ddd"/><rect x="14" y="40" width="72" height="30" rx="6" fill="#d46a6a"/><rect x="30" y="46" width="40" height="18" rx="3" fill="#fff"/><text x="50" y="58" text-anchor="middle" font-size="8" font-weight="800" fill="#c00">' + esc(sz) + '</text>'; break;
+    case 'packet': s = '<rect x="18" y="14" width="64" height="74" rx="6" fill="' + c + '"/>' + bt(30) + '<circle cx="50" cy="54" r="16" fill="#fff"/>' + label + st(82); break;
+    case 'tub': s = '<rect x="22" y="14" width="56" height="10" rx="3" fill="#fff" stroke="#999"/><path d="M22 24 h56 l-4 66 h-48z" fill="' + c + '"/>' + bt(40) + '<text x="50" y="66" text-anchor="middle" font-size="20">' + em + '</text>' + st(84); break;
+    case 'carton': s = '<path d="M8 40 h84 v28 q0 6 -6 6 h-72 q-6 0 -6 -6z" fill="#e9e1d3"/>' + [18, 32, 46, 60, 74].map(x => '<ellipse cx="' + (x + 4) + '" cy="40" rx="6" ry="8" fill="#fff" stroke="#e2d6c2"/>').join('') + '<rect x="24" y="52" width="52" height="14" rx="3" fill="' + c + '"/><text x="50" y="62" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">' + esc(sz) + '</text>'; break;
+    case 'onion': s = '<ellipse cx="50" cy="56" rx="24" ry="26" fill="#d9a441"/><path d="M50 30 q-4 -14 0 -20 q4 6 0 20" fill="#7a5a12"/><path d="M38 40 q12 30 0 38 M62 40 q-12 30 0 38" stroke="#b8862f" fill="none"/>'; break;
+    case 'mesh': s = '<path d="M20 20 h60 l-6 72 h-48z" fill="#e85d04" opacity=".25"/>' + [[36, 44], [60, 44], [48, 64], [34, 76], [64, 74]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="12" fill="#d9a441"/>').join('') + '<path d="M20 20 h60 l-6 72 h-48z" fill="none" stroke="#e85d04" stroke-width="2" stroke-dasharray="3 3"/><rect x="30" y="14" width="40" height="12" rx="3" fill="#e85d04"/><text x="50" y="23" text-anchor="middle" font-size="7" font-weight="800" fill="#fff">3 LB</text>'; break;
+    default: s = '<rect x="20" y="10" width="60" height="80" rx="8" fill="' + c + '"/>' + label;
+  }
+  return '<svg viewBox="0 0 100 96" aria-hidden="true">' + s + '</svg>';
+}
+/* measuring graphics for the kitchen */
+function vizSVG(ing, amount, filled) {
+  const u = ING[ing].unit[1];
+  const big = amount ? Math.max(1, Math.ceil(amount.n / amount.d)) : 1;
+  const frac = filled ? amount.n / amount.d / big : 0; // display only
+  if (u === 'lb') {
+    const ang = -120 + 240 * frac;
+    return '<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="62" width="80" height="26" rx="6" fill="#cfd8e3"/><circle cx="48" cy="48" r="36" fill="#fff" stroke="#7b8794" stroke-width="4"/>' +
+      [-120, -60, 0, 60, 120].map(a => '<line x1="48" y1="16" x2="48" y2="22" stroke="#7b8794" stroke-width="2" transform="rotate(' + a + ' 48 48)"/>').join('') +
+      '<line x1="48" y1="48" x2="48" y2="20" stroke="' + (filled ? '#e5484d' : '#bbb') + '" stroke-width="4" stroke-linecap="round" style="transition:transform 1s" transform="rotate(' + (filled ? ang : -120) + ' 48 48)"/><circle cx="48" cy="48" r="5" fill="#333"/><text x="48" y="80" text-anchor="middle" font-size="10" font-weight="800">' + (filled ? esc(txt(amount)) + ' lb' : 'lb') + '</text></svg>';
+  }
+  if (['tortillas', 'eggs', 'onion'].includes(ing)) {
+    const n = filled ? Math.min(28, Math.ceil(amount.n / amount.d)) : 0; let s = '';
+    for (let i = 0; i < n; i++) s += '<text x="' + (10 + (i % 7) * 12) + '" y="' + (20 + Math.floor(i / 7) * 18) + '" font-size="12">' + ING[ing].emoji + '</text>';
+    return '<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="2" y="2" width="92" height="92" rx="14" fill="#fff4e6"/>' + s + '</svg>';
+  }
+  const h = 64 * frac;
+  return '<svg viewBox="0 0 96 96" aria-hidden="true"><path d="M20 14 h52 l-4 74 h-44z" fill="#eef6ff" stroke="#7aa5d8" stroke-width="3"/><path d="M72 30 q16 4 12 22 q-4 10 -14 8" fill="none" stroke="#7aa5d8" stroke-width="4"/>' +
+    '<clipPath id="cup' + ing + '"><path d="M20 14 h52 l-4 74 h-44z"/></clipPath><rect clip-path="url(#cup' + ing + ')" x="18" y="' + (88 - h) + '" width="60" height="' + h + '" fill="#ffb703" style="transition:all 1s"/>' +
+    [30, 46, 62].map(y => '<line x1="22" y1="' + y + '" x2="34" y2="' + y + '" stroke="#7aa5d8" stroke-width="2"/>').join('') +
+    '<text x="46" y="56" text-anchor="middle" font-size="9" font-weight="800">' + (filled ? esc(txt(amount)) : '') + '</text><text x="46" y="67" text-anchor="middle" font-size="8">' + (filled ? esc(ING[ing].unit[1]) : '') + '</text></svg>';
+}
+
+/* =====================================================================
+   Screens
+   ===================================================================== */
+const SCREENS = {};
+function amt(ing, f) { return fh(f) + ' ' + uFrac(ing, f); }
+function how(t) { return '<div class="how">' + t + '</div>'; }
+
+SCREENS.welcome = () => `
+  <h1>Welcome, Cost Engineer! 👷‍♀️🥡</h1>
+  <p class="lead">You will plan a week of meal prep, shop for the best buys, and prove (with math) how much it saves compared to takeout.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Before you start</h2>
+      <label class="field" for="nm">Your name (prints on your summary)</label>
+      <input id="nm" class="field-in" value="${esc(S.name)}" autocomplete="name" placeholder="First and last name">
+      <label class="field" for="bud">Budget goal for the groceries</label>
+      <div class="muted small">Your teacher may give you a number. Default is $30.00.</div>
+      <input id="bud" class="field-in" style="max-width:160px" inputmode="decimal" value="${(S.budget / 100).toFixed(2)}">
+      ${storageOK ? '' : '<p class="pill warn">Saving is blocked in this browser, so a refresh will start over. Finish in one sitting.</p>'}
+      <div class="nav"><span></span><button class="btn" id="start">Let's cook →</button></div>
+    </div>
+    <div class="card">
+      <h2>Your 6 stations</h2>
+      <ol>${STATIONS.slice(0, 6).map(s => '<li><b>' + s.e + ' ' + s.name + '</b></li>').join('')}</ol>
+      <p class="small muted">You do the math. After a wrong try you get a hint. After 3 wrong tries you see a worked example with different numbers. Fractions can be typed as <b>15/8</b>, <b>1 7/8</b> or <b>1.875</b>. Money is rounded to the nearest cent.</p>
+    </div>
+  </div>`;
+function bindWelcome() {
+  const nm = document.getElementById('nm'), bud = document.getElementById('bud');
+  nm.oninput = () => { S.name = nm.value.slice(0, 60); save(); };
+  bud.onchange = () => { const p = parseIn(bud.value); if (p && !p.pct) { S.budget = Math.max(100, rnd(mul(p.f, F(100)), 0)); } bud.value = (S.budget / 100).toFixed(2); save(); };
+  document.getElementById('start').onclick = () => { bud.onchange(); if (!S.name.trim()) { toast('Type your name first.'); nm.focus(); return; } go('pick'); };
+}
+
+SCREENS.pick = () => `
+  <h1>📖 Station 1: Pick a recipe</h1>
+  ${how('Every recipe serves <b>4</b>. Pick the one you want to meal prep this week.')}
+  <div class="grid g3">${RECIPES.map(r => `
+    <div class="card rcard${S.recipe === r.id ? ' sel' : ''}" data-recipe="${r.id}" tabindex="0" role="button" aria-label="Choose ${r.name}">
+      ${artSVG(r.art)}
+      <h2 style="margin-top:10px">${r.name}</h2>
+      <span class="pill">Serves 4</span>
+      <ul>${r.items.map(([i, f]) => '<li>' + (['tortillas', 'eggs', 'onion'].includes(i) ? fh(f) : amt(i, f)) + ' ' + ING[i].name.toLowerCase() + '</li>').join('')}</ul>
+      <button class="btn${S.recipe === r.id ? ' teal' : ''}" type="button">${S.recipe === r.id ? '✓ Chosen' : 'Choose'}</button>
+    </div>`).join('')}</div>
+  <div class="nav"><button class="btn alt" data-go="welcome">← Back</button><button class="btn" data-go="cal" ${S.recipe ? '' : 'disabled'}>Next: Kitchen →</button></div>`;
+function bindPick() {
+  document.querySelectorAll('[data-recipe]').forEach(el => {
+    const choose = () => {
+      const id = el.dataset.recipe; if (id === S.recipe) { go('cal'); return; }
+      const doIt = () => { S.recipe = id; S.slots = []; resetFrom(2); save(); go('cal'); };
+      if (S.recipe && (S.slots.length || Object.keys(S.ans).length)) confirmBox('Switch recipes?', 'Your work after Station 1 will be cleared.', doIt); else doIt();
+    };
+    el.onclick = choose; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } };
+  });
+}
+
+SCREENS.cal = () => {
+  const n = plan(), okN = n >= 6 && n % 2 === 0;
+  return `<h1>🥣 Station 2: Plan your week</h1>
+  ${how('Tap the meals you will eat <b>' + recipe().name + '</b> this week. Pick an <b>even number from 6 to 14</b> so the recipe scales cleanly.')}
+  <div class="grid g2" style="grid-template-columns:minmax(0,3fr) minmax(220px,1fr)">
+    <div class="card"><div class="cal">
+      <div></div>${DAYS.map(d => '<div class="hd">' + d + '</div>').join('')}
+      ${['Lunch', 'Dinner'].map((m, mi) => '<div class="rl">' + (mi ? '🌙 ' : '☀️ ') + m + '</div>' + DAYS.map((d, di) => { const k = di * 2 + mi; const on = S.slots.includes(k); return '<button class="slot' + (on ? ' on' : '') + '" data-slot="' + k + '" aria-pressed="' + on + '" aria-label="' + d + ' ' + m + '">' + (on ? '🍱' : '') + '</button>'; }).join('')).join('')}
+    </div></div>
+    <div class="card center"><div class="muted">Servings needed</div><div class="bigcount">${n}</div>
+      <div class="plates" style="justify-content:center">${'🍱'.repeat(n)}</div>
+      <p class="small ${okN ? '' : 'muted'}">${n === 0 ? 'Tap some meals.' : okN ? 'Nice plan!' : n < 6 ? 'Pick at least 6.' : 'Make it an even number.'}</p></div>
+  </div>
+  <div class="nav"><button class="btn alt" data-go="pick">← Back</button><button class="btn" data-go="factor" ${okN ? '' : 'disabled'}>Next: Scale factor →</button></div>`;
+};
+function bindCal() {
+  document.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => {
+    const k = +b.dataset.slot;
+    const doIt = () => { const i = S.slots.indexOf(k); if (i >= 0) S.slots.splice(i, 1); else S.slots.push(k); resetFrom(2); save(); render(); };
+    const progressAfter = Object.keys(S.ans).some(x => x[1] >= '2') || Object.keys(S.cart).length;
+    if (progressAfter) confirmBox('Change your meal plan?', 'Your scaled amounts and everything after them will be cleared (your shelf tags stay).', doIt); else doIt();
+  });
+}
+
+SCREENS.factor = () => {
+  const n = plan(), k = scale();
+  return `<h1>🥣 Station 2: Find the scale factor</h1>
+  ${how('Scale factor = <b>servings needed ÷ servings the recipe makes</b>. Write it as a <b>simplified</b> fraction.')}
+  <div class="card">
+    <div class="grid g2" style="align-items:center">
+      <div class="center"><div class="plates" style="justify-content:center">${'🍱'.repeat(n)}</div><div class="muted small">${n} servings needed</div></div>
+      <div class="center"><div class="plates" style="justify-content:center">${'🍱'.repeat(4)}</div><div class="muted small">recipe serves 4</div></div>
+    </div>
+    <div class="mult center" style="font-size:24px;margin:18px 0">Scale factor = ${fh(F(n, 1))} ÷ 4 = <span class="fr"><span>${n}</span><span>4</span></span> = ${q('s2:factor', 'simp', k, { hint: 'Write ' + n + '/4, then divide the top and bottom by their greatest common factor.', ex: 'simp', ph: 'a/b' })}</div>
+    ${ok('s2:factor') ? '<p class="center pill good" style="display:block">Every ingredient gets multiplied by ' + fh(k) + '.</p>' : ''}
+  </div>
+  <div class="nav"><button class="btn alt" data-go="cal">← Back</button><button class="btn" data-go="amounts" ${ok('s2:factor') ? '' : 'disabled'}>Next: Scale the ingredients →</button></div>`;
+};
+
+SCREENS.amounts = () => {
+  const k = scale(), r = recipe();
+  return `<h1>🥣 Station 2: Scale every ingredient</h1>
+  ${how('New amount = recipe amount × ' + fh(k) + '. Multiply tops, multiply bottoms (turn mixed numbers into improper fractions first). Any equivalent answer works.')}
+  <div class="grid g2">${r.items.map(([i, f]) => {
+    const id = 's2:amt:' + i, done = ok(id), na = mul(f, k);
+    return `<div class="card ingcard"><div class="viz">${vizSVG(i, na, done)}</div><div class="body">
+      <h3>${ING[i].emoji} ${ING[i].name}</h3>
+      <div class="mult">${amt(i, f)} × ${fh(k)} = ${q(id, 'frac', na, { post: uFrac(i, na), hint: 'Multiply ' + txt(f) + ' × ' + txt(k) + '. Change ' + txt(f) + ' to an improper fraction, multiply straight across, then simplify if you can.', ex: 'mul', w: 96 })}</div>
+    </div></div>`;
+  }).join('')}</div>
+  <div class="nav"><button class="btn alt" data-go="factor">← Back</button><button class="btn" data-go="store" ${DONE[2]() ? '' : 'disabled'}>Next: Supermarket →</button></div>`;
+};
+
+/* ---------- Station 3: store ---------- */
+SCREENS.store = () => {
+  const r = recipe(), listIngs = r.items.map(i => i[0]);
+  const aisle = AISLES.find(a => a.id === S.aisle) || AISLES[0];
+  const ings = Object.keys(ING).filter(i => ING[i].aisle === aisle.id);
+  const shelves = ings.map(i => {
+    const onList = listIngs.includes(i), tdone = onList && tagsDone(i);
+    return `<div class="shelf"><div class="slabel">${ING[i].emoji} ${ING[i].name} ${onList ? '<span class="pill ' + (tdone ? 'good' : 'warn') + '">on your list</span>' : ''} ${onList && ING[i].conv ? '<span class="small muted">(' + esc(ING[i].conv) + ')</span>' : ''}</div>
+    <div class="prods">${ING[i].opts.map(o => {
+      const tid = 's3:tag:' + o.id, inCart = S.cart[i] && S.cart[i].opt === o.id;
+      const tag = !onList ? '<div class="tag muted small">Not on your list</div>'
+        : o.price == null ? '<div class="tag">Price not found on Walmart.com</div>'
+        : '<div class="tag' + (ok(tid) ? ' lit' : '') + '"><b>Unit price</b><br>' + q(tid, 'unit', unitPrice(o), { pre: '$', post: '/' + ING[i].tag, w: 74, ph: '', aria: 'unit price for ' + o.brand + ' ' + o.sizeLabel, hint: 'Price ÷ size: ' + money(o.price) + ' ÷ ' + txt(o.size) + ' ' + ING[i].tag + '. Round to the nearest cent or tenth of a cent.', ex: 'unit' }) + '</div>';
+      return `<div class="prod${onList ? '' : ' off'}${tdone ? ' ready' : ''}${inCart ? ' incart' : ''}" data-opt="${o.id}" ${tdone ? 'draggable="true"' : ''}>
+        ${pkgSVG(o)}
+        <div class="pname">${esc(o.brand)} ${esc(o.name)}</div><div class="psize">${esc(o.sizeLabel)}</div>
+        <div class="price">${o.price == null ? '—' : money(o.price)}</div>
+        ${tag}
+        ${o.trap && onList ? '<div class="trap">⚠️ ' + esc(o.trap) + '</div>' : ''}
+        <div class="checked">Walmart.com price, checked ${esc(o.checked)}</div>
+        ${tdone ? '<button class="btn small' + (inCart ? ' teal' : '') + '" data-add="' + o.id + '">' + (inCart ? '✓ In cart' : '🛒 Add to cart') + '</button>' : ''}
+      </div>`;
+    }).join('')}</div></div>`;
+  }).join('');
+  const cartLines = listIngs.filter(i => S.cart[i]).map(i => {
+    const c = S.cart[i], o = OPT[c.opt];
+    return `<div class="cline"><span>${ING[i].emoji}</span><span class="nm"><b>${esc(o.brand)}</b> ${esc(o.sizeLabel)}<br><span class="small muted">need ${amt(i, need(i))}</span></span>
+      <span class="step"><button data-qty="${i}" data-d="-1" aria-label="fewer">−</button><b>${c.qty}</b><button data-qty="${i}" data-d="1" aria-label="more">+</button></span></div>`;
+  }).join('');
+  const allTags = listIngs.every(tagsDone), allIn = listIngs.every(i => S.cart[i]);
+  return `<h1>🛒 Station 3: Supermarket</h1>
+  ${how('Walk the aisles and find every item on your list. Fill in the <b>unit price</b> tag on each option (price ÷ size). When all tags for an item light up, drag the one you want into the cart (or tap <b>Add to cart</b>) and choose how many packages. Stores only sell whole packages.')}
+  <div class="store">
+    <div>
+      <div class="aisles">${AISLES.map(a => '<button class="aisle' + (a.id === aisle.id ? ' cur' : '') + '" style="background:' + a.color + '" data-aisle="' + a.id + '">' + a.emoji + ' ' + a.name + '</button>').join('')}</div>
+      <div class="shelfwrap"><div class="aislesign" style="background:${aisle.color}"><span>${aisle.emoji} Aisle: ${aisle.name}</span><span class="small">${ings.filter(i => listIngs.includes(i)).length} on your list</span></div>${shelves}</div>
+    </div>
+    <div class="side">
+      <div class="card"><h3>📝 Shopping list</h3><ul class="list" style="padding-left:18px;margin:0">${listIngs.map(i => '<li class="' + (S.cart[i] ? 'done' : '') + '">' + (S.cart[i] ? '✓ ' : '') + ING[i].name + ': <b>' + amt(i, need(i)) + '</b> <span class="small muted">' + ING[i].opts.filter(o => ok('s3:tag:' + o.id)).length + '/' + ING[i].opts.length + ' tags</span></li>').join('')}</ul></div>
+      <div class="cartzone" id="cart"><h3>🛒 Cart <span class="small muted">(drop items here)</span></h3>${cartLines || '<p class="small muted">Empty</p>'}
+        <div id="cartmsg" class="small" style="margin-top:6px">${S.cartMsg || ''}</div>
+        <button class="btn small blue" id="checkcart" ${allIn ? '' : 'disabled'} style="margin-top:8px">Check my cart</button></div>
+      ${S.cartOK && allTags ? `<div class="card"><h3>✍️ Quick question</h3><label for="wr" class="small"><b>When is the lower unit price NOT the smarter buy?</b> Give a reason or an example from this store.</label>
+        <textarea id="wr" class="field-in" style="margin-top:6px">${esc(S.written)}</textarea><div class="small muted" id="wrn">${S.written.trim().length < 15 ? 'Write at least a full sentence.' : 'Saved ✓'}</div></div>` : ''}
+      <button class="btn" data-go="serv" ${DONE[3]() ? '' : 'disabled'}>Head to the pantry →</button>
+    </div>
+  </div>
+  <div class="nav"><button class="btn alt" data-go="amounts">← Back to kitchen</button></div>`;
+};
+function addToCart(optId) {
+  const o = OPT[optId]; const i = o.ing;
+  if (!recipe().items.some(x => x[0] === i)) { toast('That is not on your list.'); return; }
+  if (!tagsDone(i)) { toast('Fill in every unit price tag for ' + ING[i].name.toLowerCase() + ' first.'); return; }
+  const prev = S.cart[i];
+  if (prev && prev.opt === optId) { toast('Already in your cart. Use + and − to change how many.'); return; }
+  S.cart[i] = { opt: optId, qty: 1 };
+  cartChanged(i);
+  const ch = cheapest(i);
+  toast(ch.id === optId ? '🏷️ Lowest unit price! Now choose how many packages.' : 'Added. It is not the lowest unit price, which is fine if you have a reason.');
+  save(); render();
+}
+function cartChanged(i) {
+  S.cartOK = false; S.cartMsg = '';
+  ['serv', 'used', 'left'].forEach(k => delete S.ans['s4:' + k + ':' + i]);
+  clearAns(k => k[1] === '5' || k[1] === '6');
+}
+function bindStore() {
+  document.querySelectorAll('[data-aisle]').forEach(b => b.onclick = () => { S.aisle = b.dataset.aisle; save(); render(); });
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addToCart(b.dataset.add));
+  document.querySelectorAll('.prod[draggable="true"]').forEach(p => p.ondragstart = e => { e.dataTransfer.setData('text/plain', p.dataset.opt); e.dataTransfer.effectAllowed = 'copy'; });
+  const cz = document.getElementById('cart');
+  cz.ondragover = e => { e.preventDefault(); cz.classList.add('over'); };
+  cz.ondragleave = () => cz.classList.remove('over');
+  cz.ondrop = e => { e.preventDefault(); cz.classList.remove('over'); const id = e.dataTransfer.getData('text/plain'); if (OPT[id]) addToCart(id); };
+  document.querySelectorAll('[data-qty]').forEach(b => b.onclick = () => {
+    const i = b.dataset.qty, c = S.cart[i]; c.qty = Math.max(0, Math.min(20, c.qty + +b.dataset.d));
+    if (c.qty === 0) delete S.cart[i];
+    cartChanged(i); save(); render();
+  });
+  const cc = document.getElementById('checkcart');
+  if (cc) cc.onclick = () => {
+    const msgs = []; let good = true;
+    recipe().items.forEach(([i]) => {
+      if (!S.cart[i]) { good = false; msgs.push('❌ ' + ING[i].name + ': not in your cart yet.'); return; }
+      const c = S.cart[i], o = OPT[c.opt];
+      if (!covers(i)) { good = false; msgs.push('❌ ' + ING[i].name + ': not enough yet. Packages × amount per package must be at least ' + txt(need(i)) + ' ' + ING[i].unit[1] + (ING[i].conv ? ' (' + ING[i].conv + ')' : '') + '.'); }
+      else if (c.qty > 1 && cmp(mul(o.amt, F(c.qty - 1)), need(i)) >= 0) msgs.push('💡 ' + ING[i].name + ': one fewer package would still be enough.');
+    });
+    S.cartOK = good;
+    S.cartMsg = (good ? '<span class="pill good">✓ Your cart covers the whole recipe!</span><br>' : '') + msgs.join('<br>');
+    save(); render();
+  };
+  const wr = document.getElementById('wr');
+  if (wr) wr.oninput = () => { S.written = wr.value.slice(0, 1200); save(); document.getElementById('wrn').textContent = S.written.trim().length < 15 ? 'Write at least a full sentence.' : 'Saved ✓'; const b = document.querySelector('[data-go="serv"]'); if (b) b.disabled = !DONE[3](); };
+}
+
+/* ---------- Station 4: pantry ---------- */
+function pkgBar(i, showPieces, usedFrac) {
+  const b = bought(i), per = perServ(i), pieces = floorF(div(b, per));
+  if (!showPieces || pieces > 48) {
+    const w = usedFrac ? Math.min(100, 100 * usedFrac.n / usedFrac.d) : 0;
+    return '<div class="pkgbar"><div style="width:' + w + '%;background:var(--brand)"></div><div class="solid"></div></div>' + (showPieces && pieces > 48 ? '<div class="small muted">' + pieces + ' servings: too many pieces to draw!</div>' : '');
+  }
+  const usedPieces = usedFrac ? Math.round(pieces * usedFrac.n / usedFrac.d) : 0;
+  let s = ''; for (let k = 0; k < pieces; k++) s += '<div class="pc' + (k < usedPieces ? ' used' : '') + '"></div>';
+  const rem = sub(div(b, per), F(pieces));
+  if (rem.n > 0) s += '<div style="flex:' + (rem.n / rem.d) + ';background:#e6e0d6"></div>';
+  return '<div class="pkgbar">' + s + '</div>';
+}
+SCREENS.serv = () => {
+  const r = recipe(), items = r.items.map(i => i[0]);
+  const allServ = items.every(i => ok('s4:serv:' + i));
+  const maxS = Math.max.apply(null, items.map(i => ok('s4:serv:' + i) ? servingsOf(i) : 1).concat([plan()]));
+  const real = allServ ? realServings() : null, lim = allServ ? limiting() : null;
+  const meter = items.map(i => {
+    const sv = ok('s4:serv:' + i) ? servingsOf(i) : null;
+    return '<div class="mrow' + (lim === i ? ' limit' : '') + '"><span>' + ING[i].emoji + ' ' + ING[i].name + '</span><div class="mbar"><div style="width:' + (sv == null ? 0 : Math.max(3, Math.min(100, 100 * sv / maxS))) + '%"></div></div><span>' + (sv == null ? '?' : sv) + '</span></div>';
+  }).join('');
+  return `<h1>🧺 Station 4: Pantry, how many servings did you really buy?</h1>
+  ${how('Amount per serving = recipe amount ÷ 4. Servings = amount bought ÷ amount per serving (round <b>down</b> to whole servings). Your plan needs <b>' + plan() + '</b> servings.')}
+  <div class="card" style="margin-bottom:16px"><h3>Servings meter</h3><div class="meter">${meter}</div>
+    ${allServ ? (real >= plan() ? '<p><span class="pill good">Your groceries make ' + real + ' servings. Plan: ' + plan() + ' ✓</span> The limiting ingredient (runs out first) is <b style="color:var(--bad)">' + ING[lim].name + '</b>.</p>'
+      : '<p><span class="pill bad">Only ' + real + ' servings. Your plan needs ' + plan() + '.</span> <b>' + ING[lim].name + '</b> runs out first.</p><button class="btn" data-back-store="1">🛒 Back to the store</button>') : '<p class="small muted">Fill in the servings below to see which ingredient runs out first.</p>'}
+  </div>
+  <div class="grid g2">${items.map(i => {
+    const c = S.cart[i], o = OPT[c.opt], b = bought(i), per = perServ(i);
+    return `<div class="card"><h3>${ING[i].emoji} ${ING[i].name}</h3>
+      <div class="small muted">Bought: ${c.qty} × ${esc(o.sizeLabel)} = <b>${amt(i, b)}</b>${ING[i].conv ? ' (' + esc(ING[i].conv) + ')' : ''}</div>
+      ${pkgBar(i, ok('s4:serv:' + i), null)}
+      <div class="qrow"><span class="qlabel">Per serving: ${amt(i, recAmt(i))} ÷ 4 =</span> ${q('s4:per:' + i, 'frac', per, { post: uFrac(i, per), w: 90, hint: 'Divide ' + txt(recAmt(i)) + ' by 4. Dividing by 4 is the same as multiplying by 1/4.', ex: 'per' })}</div>
+      ${ok('s4:per:' + i) ? `<div class="qrow"><span class="qlabel">Servings: ${fh(b)} ÷ ${fh(per)} =</span> ${q('s4:serv:' + i, 'serv', div(b, per), { post: 'servings', w: 80, hint: 'Divide what you bought by one serving: ' + txt(b) + ' ÷ ' + txt(per) + '. Keep, change, flip: multiply by the reciprocal. Then round down.', ex: 'serv' })}</div>` : ''}
+    </div>`;
+  }).join('')}</div>
+  <div class="nav"><button class="btn alt" data-go="store">← Supermarket</button><button class="btn" data-go="left" ${allServ && real >= plan() ? '' : 'disabled'}>Next: Leftovers →</button></div>`;
+};
+SCREENS.left = () => {
+  const items = recipe().items.map(i => i[0]);
+  return `<h1>🧺 Station 4: How much is used, how much is left?</h1>
+  ${how('Fraction used = amount the recipe needs ÷ amount you bought. Leftover = amount bought − amount used. (Fractions, decimals or percents are fine for the fraction used.)')}
+  <div class="grid g2">${items.map(i => {
+    const b = bought(i), n = need(i), used = div(n, b);
+    return `<div class="card"><h3>${ING[i].emoji} ${ING[i].name}</h3>
+      <div class="small muted">Bought <b>${amt(i, b)}</b> · recipe needs <b>${amt(i, n)}</b></div>
+      ${pkgBar(i, true, ok('s4:used:' + i) ? used : null)}
+      <div class="qrow"><span class="qlabel">Fraction used: ${fh(n)} ÷ ${fh(b)} =</span> ${q('s4:used:' + i, 'frac', used, { w: 90, hint: 'Divide what the recipe needs by what you bought: ' + txt(n) + ' ÷ ' + txt(b) + '.', ex: 'used' })}</div>
+      <div class="qrow"><span class="qlabel">Leftover: ${fh(b)} − ${fh(n)} =</span> ${q('s4:left:' + i, 'frac', sub(b, n), { post: uFrac(i, sub(b, n)), w: 90, hint: 'Subtract: ' + txt(b) + ' − ' + txt(n) + '. Use a common denominator.', ex: 'left' })}</div>
+    </div>`;
+  }).join('')}</div>
+  <div class="nav"><button class="btn alt" data-go="serv">← Servings</button><button class="btn" data-go="checkout" ${DONE[4]() ? '' : 'disabled'}>Next: Checkout →</button></div>`;
+};
+
+/* ---------- Station 5: checkout ---------- */
+SCREENS.checkout = () => {
+  const L = lines(), tl = topLine(), s = subtotal(), cp = couponAmt(), tx = taxAmt(s, cp), tot = totalAmt();
+  let d = 0; const dl = () => 'style="animation-delay:' + (d++ * 0.12) + 's"';
+  const rec = L.map(l => '<div class="rl" ' + dl() + '><span>' + esc(l.o.brand) + ' ' + esc(ING[l.ing].name) + '</span><span>' + money(l.total) + '</span></div><div class="rl sub" ' + dl() + '><span>&nbsp; ' + l.qty + ' @ ' + money(l.o.price) + ' (' + esc(l.o.sizeLabel) + ')</span><span></span></div>').join('');
+  const steps = [];
+  steps.push('<div class="qrow"><span class="qlabel">1. Subtotal (add every line):</span> ' + q('s5:sub', 'money', s, { pre: '$', w: 100, hint: 'Add all ' + L.length + ' line totals on the receipt.', ex: 'sub' }) + '</div>');
+  if (ok('s5:sub')) steps.push('<div class="qrow"><span class="qlabel">2. Coupon: 10% off ' + esc(ING[tl.ing].name.toLowerCase()) + ' (' + money(tl.total) + ' line):</span> ' + q('s5:coupon', 'money', cp, { pre: '−$', w: 90, hint: '10% = 0.10. Multiply 0.10 × ' + (tl.total / 100).toFixed(2) + ' and round to the nearest cent.', ex: 'coupon' }) + '</div>');
+  if (ok('s5:coupon')) steps.push('<div class="qrow"><span class="qlabel">3. Grocery tax (' + TAX.label + ' of subtotal − coupon):</span> ' + q('s5:tax', 'money', tx, { pre: '$', w: 90, hint: 'First find subtotal − coupon. Then multiply by 0.01 (1%) and round to the nearest cent.', ex: 'tax' }) + '</div>');
+  if (ok('s5:tax')) steps.push('<div class="qrow"><span class="qlabel">4. Total (subtotal − coupon + tax):</span> ' + q('s5:total', 'money', tot, { pre: '$', w: 100, hint: 'Start with the subtotal, subtract the coupon, then add the tax.', ex: 'total' }) + '</div>');
+  const bud = S.budget, done = ok('s5:total');
+  const bw = done ? Math.min(100, 100 * tot / Math.max(bud, tot)) : 0;
+  return `<h1>🧾 Station 5: Checkout</h1>
+  ${how('The register prints your receipt. You figure out the <b>subtotal</b>, the <b>coupon</b>, the <b>tax</b> and the <b>total</b>. Store coupons come off <i>before</i> tax.')}
+  <div class="lane">
+    <div class="receipt" aria-label="receipt"><div class="center" style="font-weight:900">*** MEAL-PREP MART ***</div><div class="center small">Lane 4 · ${esc(S.name || 'Shopper')}</div><hr>
+      ${rec}<hr>
+      ${ok('s5:sub') ? '<div class="rl"><span>SUBTOTAL</span><span>' + money(s) + '</span></div>' : '<div class="rl"><span>SUBTOTAL</span><span>?</span></div>'}
+      ${ok('s5:sub') ? '<div class="rl"><span>COUPON 10% ' + esc(ING[tl.ing].name.toUpperCase()) + '</span><span>' + (ok('s5:coupon') ? '−' + money(cp) : '?') + '</span></div>' : ''}
+      ${ok('s5:coupon') ? '<div class="rl"><span>TAX ' + TAX.label + ' (VA grocery)</span><span>' + (ok('s5:tax') ? money(tx) : '?') + '</span></div>' : ''}
+      ${ok('s5:tax') ? '<hr><div class="rl" style="font-weight:900;font-size:16px"><span>TOTAL</span><span>' + (done ? money(tot) : '?') + '</span></div>' : ''}
+      <hr><div class="center small">Thank you for shopping smart!</div></div>
+    <div class="card">
+      <p class="small muted">${esc(TAX.note)}</p>
+      ${steps.join('')}
+      <h3 style="margin-top:16px">Budget goal: ${money(bud)}</h3>
+      <div class="budget"><div style="width:${bw}%;background:${done && tot > bud ? 'var(--bad)' : 'var(--good)'}"></div></div>
+      ${done ? (tot <= bud ? '<p><span class="pill good">Under budget by ' + money(bud - tot) + ' 🎉</span></p>' : '<p><span class="pill bad">Over budget by ' + money(tot - bud) + '</span> <span class="small muted">You can go back to the store and look for better buys.</span></p>') : ''}
+    </div>
+  </div>
+  <div class="nav"><button class="btn alt" data-go="left">← Pantry</button><button class="btn" data-go="cps" ${DONE[5]() ? '' : 'disabled'}>Next: Worth it? →</button></div>`;
+};
+
+/* ---------- Station 6: worth it ---------- */
+SCREENS.cps = () => {
+  const tot = totalAmt(), n = realServings(), c = cps(), t = takeout();
+  const cpsOK = ok('s6:cps');
+  let race = '';
+  if (cpsOK && t) {
+    const mx = Math.max(t.price, c);
+    race = `<div class="race"><div class="lanebar"><span>🏠 Meal prep</span><div class="tr"><div data-w="${100 * c / mx}" style="background:var(--teal)">${money(c)}</div></div></div>
+      <div class="lanebar"><span>${t.e} Takeout</span><div class="tr"><div data-w="${100 * t.price / mx}" style="background:var(--purple)">${money(t.price)}</div></div></div></div>`;
+  }
+  return `<h1>💰 Station 6: Is meal prep worth it?</h1>
+  ${how('Cost per serving = total ÷ number of servings your groceries make. Then compare it with takeout.')}
+  <div class="grid g2">
+    <div class="card"><h3>1. Cost per serving</h3>
+      <p>Total <b>${money(tot)}</b> ÷ <b>${n}</b> servings =</p>
+      ${q('s6:cps', 'money', c, { pre: '$', w: 100, hint: 'Divide ' + money(tot) + ' by ' + n + ', then round to the nearest cent.', ex: 'cps' })}
+    </div>
+    <div class="card"><h3>2. Pick a similar takeout meal</h3>
+      <div class="takeouts">${TAKEOUT.map(x => '<button class="tko' + (S.takeout === x.id ? ' sel' : '') + '" data-tk="' + x.id + '"><div class="e">' + x.e + '</div>' + x.name + '<br><span class="price" style="font-size:17px">' + money(x.price) + '</span></button>').join('')}</div>
+      <p class="small muted">Takeout prices are set for this activity.</p>
+    </div>
+  </div>
+  ${cpsOK && t ? `<div class="card" style="margin-top:16px"><h3>3. The race 🏁</h3>${race}
+    <div class="qrow"><span class="qlabel">Savings per meal (${money(t.price)} − ${money(c)}):</span> ${q('s6:save', 'money', savePer(), { pre: '$', w: 100, hint: 'Subtract: takeout price − your cost per serving.', ex: 'save' })}</div>
+    ${ok('s6:save') ? '<div class="qrow"><span class="qlabel">Percent saved (savings ÷ takeout price × 100):</span> ' + q('s6:pct', 'pct', pctSaved(), { post: '%', w: 80, hint: 'Divide ' + money(savePer()) + ' by ' + money(t.price) + ', then multiply by 100. Round to the nearest whole percent (or tenth).', ex: 'pct' }) + '</div>' : ''}
+  </div>` : ''}
+  <div class="nav"><button class="btn alt" data-go="checkout">← Checkout</button><button class="btn" data-go="jar" ${cpsOK && t && ok('s6:save') && ok('s6:pct') ? '' : 'disabled'}>Next: Savings jar →</button></div>`;
+};
+function bindCps() {
+  document.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { if (S.takeout !== b.dataset.tk) { S.takeout = b.dataset.tk; clearAns(k => ['s6:save', 's6:pct', 's6:weekly', 's6:yearly'].includes(k)); save(); render(); } });
+  requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('.tr>div[data-w]').forEach(el => el.style.width = el.dataset.w + '%'), 60));
+}
+function jarSVG(fill, label) {
+  const h = 120 * Math.min(1, fill);
+  let coins = ''; for (let k = 0; k < Math.round(fill * 14); k++) coins += '<ellipse cx="' + (40 + (k * 23) % 60) + '" cy="' + (150 - (k * 9) % Math.max(10, h)) + '" rx="8" ry="4" fill="#ffd166" stroke="#c99700"/>';
+  return '<svg viewBox="0 0 140 180" width="150" aria-hidden="true"><rect x="40" y="8" width="60" height="16" rx="4" fill="#b08968"/><path d="M30 26 h80 q8 0 8 10 v120 q0 16 -16 16 h-64 q-16 0 -16 -16 v-120 q0 -10 8 -10z" fill="#eaf6ff" stroke="#7aa5d8" stroke-width="3"/>' +
+    '<rect x="24" y="' + (168 - h) + '" width="92" height="' + h + '" fill="#2bb673" opacity=".55" style="transition:all 1.2s"/>' + coins + '<text x="70" y="100" text-anchor="middle" font-weight="900" font-size="15">' + esc(label) + '</text></svg>';
+}
+SCREENS.jar = () => {
+  const s = savePer(), w = weekly(), y = yearly();
+  const wOK = ok('s6:weekly'), yOK = ok('s6:yearly');
+  return `<h1>💰 Station 6: Fill the savings jar</h1>
+  ${how('How many meals a week will you meal prep instead of buying takeout? Weekly savings = savings per meal × meals per week. Yearly = weekly × 52.')}
+  <div class="grid g2">
+    <div class="card"><h3>Meals per week: <span class="bigcount" style="font-size:28px">${S.mpw}</span></h3>
+      <input type="range" min="1" max="14" value="${S.mpw}" id="mpw" style="width:100%" aria-label="meals per week">
+      <div class="qrow"><span class="qlabel">Weekly savings (${money(s)} × ${S.mpw}):</span> ${q('s6:weekly', 'money', w, { pre: '$', w: 100, hint: 'Multiply your savings per meal by ' + S.mpw + '.', ex: 'weekly' })}</div>
+      ${wOK ? '<div class="qrow"><span class="qlabel">Yearly savings (weekly × 52):</span> ' + q('s6:yearly', 'money', y, { pre: '$', w: 120, hint: 'Multiply your weekly savings by 52 weeks.', ex: 'yearly' }) + '</div>' : ''}
+    </div>
+    <div class="card center"><div class="jarwrap" style="justify-content:center">
+      ${[1, 2, 3, 4].map(k => '<div>' + jarSVG(wOK ? k / 4 * 0.6 : 0, wOK ? money(w * k) : '') + '<div class="small muted">Week ' + k + '</div></div>').join('')}
+    </div>${yOK ? '<div style="margin-top:8px">' + jarSVG(1, money(y)) + '<div><b>One year 🎉</b></div></div>' : ''}</div>
+  </div>
+  <div class="nav"><button class="btn alt" data-go="cps">← Back</button><button class="btn" data-go="shock" ${wOK && yOK ? '' : 'disabled'}>Next: ⚡ Price shock →</button></div>`;
+};
+function bindJar() {
+  const r = document.getElementById('mpw');
+  r.oninput = () => { S.mpw = +r.value; clearAns(k => k === 's6:weekly' || k === 's6:yearly'); save(); render(); const r2 = document.getElementById('mpw'); if (r2) r2.focus(); };
+}
+SCREENS.shock = () => {
+  const sh = shock(), tl = sh.tl, n = realServings();
+  const steps = [];
+  steps.push('<div class="qrow"><span class="qlabel">New price for one ' + esc(tl.o.sizeLabel) + ' (' + money(tl.o.price) + ' + 25%):</span> ' + q('s6:newp', 'money', sh.newPrice, { pre: '$', w: 100, hint: 'Find 25% of ' + money(tl.o.price) + ' and add it on (or multiply by 1.25). Round to the nearest cent.', ex: 'newp' }) + '</div>');
+  if (ok('s6:newp')) steps.push('<div class="qrow"><span class="qlabel">New receipt total (same coupon rules and ' + TAX.label + ' tax):</span> ' + q('s6:newt', 'money', sh.total, { pre: '$', w: 100, hint: 'New line = ' + tl.qty + ' × new price. New subtotal = old subtotal − old line + new line. Coupon = 10% of the new line. Tax = 1% of (subtotal − coupon). Total = subtotal − coupon + tax.', ex: 'newt' }) + '</div>');
+  if (ok('s6:newt')) steps.push('<div class="qrow"><span class="qlabel">New cost per serving (÷ ' + n + '):</span> ' + q('s6:newcps', 'money', sh.cps, { pre: '$', w: 100, hint: 'Divide the new total by ' + n + ' servings and round to the nearest cent.', ex: 'cps' }) + '</div>');
+  if (ok('s6:newcps')) steps.push('<div class="qrow"><span class="qlabel">Percent the cost per serving went up:</span> ' + q('s6:pctup', 'pct', sh.pct, { post: '%', w: 80, hint: '(new cost per serving − old) ÷ old × 100. Old was ' + money(cps()) + '.', ex: 'pctup' }) + '</div>');
+  return `<h1>⚡ Station 6: Price shock!</h1>
+  <div class="shock"><h2 style="color:#fff">⚡ PRICE SHOCK ⚡</h2><p style="font-size:19px;font-weight:800;margin:0 0 12px">Your most expensive ingredient, ${esc(ING[tl.ing].name.toLowerCase())}, just went up 25%.</p>
+    <div class="card">${steps.join('')}
+    ${ok('s6:pctup') ? '<p><span class="pill warn">A 25% jump on one item raised your cost per serving by about ' + pctTxt(sh.pct) + '.</span> Meal prep still saves ' + money(takeout().price - sh.cps) + ' a meal vs. ' + esc(takeout().name.toLowerCase()) + '.</p>' : ''}</div></div>
+  <div class="nav"><button class="btn alt" data-go="jar">← Savings jar</button><button class="btn" data-go="finish" ${DONE[6]() ? '' : 'disabled'}>Finish 🏁</button></div>`;
+};
+
+/* ---------- Finish ---------- */
+function scoreInfo() {
+  const ids = Object.keys(S.ans).filter(k => S.ans[k].ok);
+  const first = ids.filter(k => !S.ans[k].at).length, hints = ids.filter(k => S.ans[k].at >= 1 && S.ans[k].at < 3).length, ex = ids.filter(k => S.ans[k].at >= 3).length;
+  return { total: ids.length, first, hints, ex };
+}
+SCREENS.finish = () => {
+  if (!DONE[6]()) return '<h1>🏁 Almost there</h1><p>Finish every station first.</p><div class="nav"><button class="btn" data-go="' + STATIONS.find(s => !DONE[s.n]()).first() + '">Keep going →</button></div>';
+  try { localStorage.setItem('mathlabs:meal-prep', JSON.stringify({ done: true })); } catch (e) { }
+  const r = recipe(), k = scale(), sc = scoreInfo(), sh = shock(), t = takeout(), L = lines();
+  const s = subtotal(), cp = couponAmt(), tx = taxAmt(s, cp), tot = totalAmt(), n = realServings();
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  return `<div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+      <button class="btn" id="print">🖨️ Print / Save as PDF</button>
+      <span class="pill warn">Upload this PDF to the Meal-Prep Cost Engineer assignment in Canvas.</span>
+      <button class="btn alt small" id="restart">Start over</button></div>
+  <div class="card sum" id="summary">
+    <h1>🥡 Meal-Prep Cost Engineer: ${esc(S.name)}</h1>
+    <div class="small muted">${esc(r.name)} · plan ${plan()} servings (scale factor ${fh(k)}) · ${today} · Score: <b>${sc.first}</b> of ${sc.total} first try, ${sc.hints} with hints, ${sc.ex} after a worked example</div>
+    <div class="sumgrid" style="margin-top:10px">
+      <div class="box"><h3>Scaled recipe (× ${fh(k)})</h3><table><tr><th>Ingredient</th><th>Recipe</th><th>Scaled</th><th>Per serving</th></tr>
+        ${r.items.map(([i, f]) => '<tr><td>' + ING[i].name + '</td><td>' + amt(i, f) + '</td><td>' + amt(i, mul(f, k)) + '</td><td>' + amt(i, perServ(i)) + '</td></tr>').join('')}</table></div>
+      <div class="box"><h3>Shopping choices (unit prices)</h3><table><tr><th>Item</th><th>Options: unit price</th><th>Bought</th></tr>
+        ${L.map(l => '<tr><td>' + ING[l.ing].name + '</td><td>' + ING[l.ing].opts.map(o => (o.id === l.o.id ? '<b>' : '') + esc(o.sizeLabel) + ' ' + esc(o.brand === GV ? 'GV' : o.brand) + ': $' + esc((S.ans['s3:tag:' + o.id] || {}).val || '') + '/' + ING[l.ing].tag + (o.id === l.o.id ? '</b>' : '')).join('<br>') + '</td><td>' + l.qty + ' × ' + esc(l.o.sizeLabel) + '</td></tr>').join('')}</table></div>
+      <div class="box"><h3>Pantry: real servings</h3><table><tr><th>Ingredient</th><th>Bought</th><th>Servings</th><th>Used</th><th>Left</th></tr>
+        ${r.items.map(([i]) => '<tr' + (i === limiting() ? ' style="color:#c00;font-weight:700"' : '') + '><td>' + ING[i].name + (i === limiting() ? ' (limiting)' : '') + '</td><td>' + amt(i, bought(i)) + '</td><td>' + servingsOf(i) + '</td><td>' + esc((S.ans['s4:used:' + i] || {}).val) + '</td><td>' + esc((S.ans['s4:left:' + i] || {}).val) + ' ' + ING[i].unit[1] + '</td></tr>').join('')}</table>
+        <div class="small">Groceries make <b>${n}</b> servings (plan ${plan()}).</div></div>
+      <div class="box"><h3>Receipt</h3><table>${L.map(l => '<tr><td>' + l.qty + ' × ' + esc(l.o.brand) + ' ' + esc(ING[l.ing].name) + ' @ ' + money(l.o.price) + '</td><td>' + money(l.total) + '</td></tr>').join('')}
+        <tr><th>Subtotal</th><th>${money(s)}</th></tr><tr><td>Coupon 10% off ${esc(ING[topLine().ing].name.toLowerCase())}</td><td>−${money(cp)}</td></tr><tr><td>Tax ${TAX.label} (Virginia groceries)</td><td>${money(tx)}</td></tr><tr><th>Total</th><th>${money(tot)}</th></tr>
+        <tr><td>Budget goal ${money(S.budget)}</td><td>${tot <= S.budget ? 'under by ' + money(S.budget - tot) : 'over by ' + money(tot - S.budget)}</td></tr></table></div>
+      <div class="box"><h3>Worth it?</h3><table>
+        <tr><td>Cost per serving (${money(tot)} ÷ ${n})</td><td><b>${money(cps())}</b></td></tr>
+        <tr><td>Takeout: ${esc(t.name)}</td><td>${money(t.price)}</td></tr>
+        <tr><td>Savings per meal</td><td>${money(savePer())} (${esc(S.ans['s6:pct'].val)}%)</td></tr>
+        <tr><td>${S.mpw} meals/week</td><td>${money(weekly())}/week · ${money(yearly())}/year</td></tr></table></div>
+      <div class="box"><h3>⚡ Price shock (${esc(ING[sh.tl.ing].name.toLowerCase())} +25%)</h3><table>
+        <tr><td>New price (${esc(sh.tl.o.sizeLabel)})</td><td>${money(sh.tl.o.price)} → ${money(sh.newPrice)}</td></tr>
+        <tr><td>New total</td><td>${money(sh.total)}</td></tr><tr><td>New cost per serving</td><td>${money(sh.cps)}</td></tr>
+        <tr><td>Cost per serving went up</td><td>${esc(S.ans['s6:pctup'].val)}%</td></tr></table></div>
+    </div>
+    <div class="box" style="margin-top:10px"><h3>✍️ When is the lower unit price NOT the smarter buy?</h3><div style="white-space:pre-wrap">${esc(S.written)}</div></div>
+    <div class="small muted" style="margin-top:6px">Prices from Walmart.com, checked Sep–Dec 2026 (month shown on each shelf tag). Conversions used: ${[...new Set(r.items.map(i => ING[i[0]].conv).filter(Boolean))].map(esc).join('; ') || 'none'}. Virginia grocery tax 1%.</div>
+    <div class="small printnote" style="display:none;margin-top:4px"><b>Upload this PDF to the Meal-Prep Cost Engineer assignment in Canvas.</b></div>
+  </div>
+  <div class="nav noprint"><button class="btn alt" data-go="shock">← Back</button></div>`;
+};
+function bindFinish() {
+  const p = document.getElementById('print'); if (p) p.onclick = () => window.print();
+  const r = document.getElementById('restart'); if (r) r.onclick = () => confirmBox('Start over?', 'This erases all of your answers on this device.', () => { const nm = S.name, b = S.budget; S = fresh(); S.name = nm; S.budget = b; save(); go('pick'); });
+}
+
+/* =====================================================================
+   Render + events
+   ===================================================================== */
+const BIND = { welcome: bindWelcome, pick: bindPick, cal: bindCal, store: bindStore, cps: bindCps, jar: bindJar, finish: bindFinish };
+function render(focusAfter) {
+  // guard: if the saved screen is locked, go to the first unlocked station
+  if (!SCREENS[S.screen] || !unlocked(stationOf(S.screen))) { const st = STATIONS.slice().reverse().find(s => unlocked(s.n)); S.screen = st.first(); }
+  if (S.screen !== 'welcome' && S.screen !== 'pick' && !recipe()) S.screen = 'pick';
+  QREG = {};
+  const app = document.getElementById('app');
+  app.innerHTML = SCREENS[S.screen]();
+  progress();
+  (BIND[S.screen] || (() => { }))();
+  // clear one-shot wrong flag
+  Object.values(S.ans).forEach(a => { if (a.justWrong) a.justWrong = false; });
+  if (focusAfter) {
+    const same = app.querySelector('[data-q="' + focusAfter + '"] input');
+    const nextIn = same || app.querySelector('.q[data-q] input');
+    if (nextIn && (same || S.ans[focusAfter] && S.ans[focusAfter].ok)) { nextIn.focus({ preventScroll: true }); if (same) same.select(); }
+  }
+}
+document.addEventListener('click', e => {
+  const st = e.target.closest('[data-st]'); if (st && !st.disabled) { const s = STATIONS[+st.dataset.st - 1]; go(s.first()); return; }
+  const g = e.target.closest('[data-go]'); if (g && !g.disabled) { go(g.dataset.go); return; }
+  const bs = e.target.closest('[data-back-store]'); if (bs) { toast('Add more of the limiting ingredient, then come back.'); go('store'); return; }
+  const c = e.target.closest('.q[data-q] .chk'); if (c) { const w = c.closest('.q'); check(w.dataset.q, w.querySelector('input').value); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('.q[data-q] input')) { e.preventDefault(); const w = e.target.closest('.q'); check(w.dataset.q, e.target.value); }
+});
+document.addEventListener('input', e => {
+  if (e.target.matches('.q[data-q] input')) { const id = e.target.closest('.q').dataset.q; (S.ans[id] || (S.ans[id] = { tries: 0 })).draft = e.target.value; save(); }
+});
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
+function confirmBox(title, msg, yes) {
+  const m = document.getElementById('modal');
+  m.innerHTML = '<div class="card"><h2>' + esc(title) + '</h2><p>' + esc(msg) + '</p><div class="nav"><button class="btn alt" id="mno">Cancel</button><button class="btn" id="myes">Yes, do it</button></div></div>';
+  m.classList.add('on');
+  document.getElementById('mno').onclick = () => m.classList.remove('on');
+  document.getElementById('myes').onclick = () => { m.classList.remove('on'); yes(); };
+  document.getElementById('myes').focus();
+}
+document.getElementById('foot').textContent = 'Prices from Walmart.com, checked Sep–Dec 2026 (each shelf tag shows the month it was checked). Grocery sales tax: Virginia, 1%. Takeout prices are set for this activity. Brand names are used only to describe products; no logos are shown.';
+render();
+if (/selftest/.test(location.hash)) window.__MP = { get S() { return S; }, QREG: () => QREG, check, go, render, addToCart, F, txt, grade, parseIn, ING, OPT, RECIPES, cheapest, need, perServ, bought, totals: () => ({ sub: subtotal(), coupon: couponAmt(), total: totalAmt(), cps: cps(), real: realServings(), shock: shock() }) };
+</script>
+</body>
+</html>

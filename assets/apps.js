@@ -24,5 +24,14 @@ window.MATH_LABS_APPS = [
     emoji: "💸",
     path: "apps/budget/index.html",
     gradient: ["#0ea5a4", "#12a150"]
+  },
+  {
+    id: "meal-prep",
+    title: "Meal-Prep Cost Engineer",
+    blurb: "Scale a recipe, shop for the best buys, check out with tax, and see what meal prep saves.",
+    tag: "Money",
+    emoji: "🥡",
+    path: "apps/meal-prep/index.html",
+    gradient: ["#ff6b35", "#ffb703"]
   }
 ];
